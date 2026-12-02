@@ -1,0 +1,99 @@
+rules_version = '2';
+
+// Byaj Book security rules.
+//
+// 1. Each user can read and write ONLY their own ledger: users/{uid}/items/...
+// 2. Each user's plan lives in users/{uid}. Users can never change their own plan or trial date.
+// 3. When a trial or Pro plan ends (or the admin pauses the account), the user's loans become
+//    view only. This is enforced here on the server, so it cannot be bypassed from the phone.
+// 4. Users can send payment screenshots, but only the admin can approve them.
+// 5. The admin (your account ID, or 7326813521 via OTP later) can see every account, loan and payment, and change any plan.
+// 6. One device at a time: users can update their own 'session' (which device is signed in).
+// 7. logins/{mobile} lets people log in with their mobile number. It only stores which email the number belongs to.
+//
+// SETUP: sign up in the app first, copy your User UID from Firebase console > Authentication > Users,
+// and paste it in isAdmin() below, replacing PASTE_YOUR_ADMIN_UID. Same value as ADMIN_UIDS in index.html.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isMe(uid) { return signedIn() && request.auth.uid == uid; }
+    // Admin = your own account (by its unique ID, which nobody else can get),
+    //      or 7326813521 signed in with a verified OTP (once mobile OTP is switched on).
+    function isAdmin() {
+      return signedIn() && (
+        request.auth.uid in ['PASTE_YOUR_ADMIN_UID']
+        || (request.auth.token.firebase.sign_in_provider == 'phone'
+          && request.auth.token.get('phone_number', '') == '+917326813521')
+      );
+    }
+    function acct(uid) { return get(/databases/$(database)/documents/users/$(uid)).data; }
+    function active(uid) {
+      let a = acct(uid);
+      return a.plan != 'blocked'
+        && ((a.plan == 'pro' && a.get('proUntil', request.time) > request.time)
+            || a.get('trialEnds', request.time) > request.time);
+    }
+
+    match /users/{uid} {
+      allow get: if isMe(uid) || isAdmin();
+      allow list: if isAdmin();
+
+      // First sign in: the user creates their account with a free trial of at most 15 days.
+      allow create: if isMe(uid)
+        && request.resource.data.keys().hasOnly(['name', 'phone', 'email', 'plan', 'trialEnds', 'createdAt', 'session'])
+        && request.resource.data.plan == 'trial'
+        && request.resource.data.trialEnds is timestamp
+        && request.resource.data.trialEnds <= request.time + duration.value(15, 'd')
+        && request.resource.data.createdAt == request.time;
+
+      // Users may only change their name, contact and signed in device. Only the admin changes plans and dates.
+      allow update: if isAdmin()
+        || (isMe(uid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'phone', 'email', 'session']));
+      allow delete: if isAdmin();
+
+      match /items/{item} {
+        allow read: if isMe(uid) || isAdmin();
+        // 'profile' holds the name and theme, so it stays editable. Loans need an active plan.
+        allow write: if isMe(uid) && (item == 'profile' || active(uid));
+      }
+
+      // Payment screenshots. Users can send one any time (even after the trial ends),
+      // but cannot approve it themselves. Only the admin can approve, reject or delete.
+      match /payments/{pid} {
+        allow read: if isMe(uid) || isAdmin();
+        allow create: if isMe(uid)
+          && request.resource.data.keys().hasOnly(['amount', 'utr', 'img', 'name', 'status', 'createdAt'])
+          && request.resource.data.status == 'pending'
+          && request.resource.data.amount is number
+          && request.resource.data.utr is string && request.resource.data.utr.size() <= 40
+          && request.resource.data.name is string && request.resource.data.name.size() <= 100
+          && request.resource.data.img is string && request.resource.data.img.size() < 900000
+          && request.resource.data.img.matches('data:image/.*')
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if isAdmin();
+      }
+    }
+
+    // Mobile number login: which email a 10 digit number belongs to. Anyone may look up one number
+    // (needed before login), nobody can list them, and you can only register a number for your own account.
+    match /logins/{m} {
+      allow get: if m.matches('[6-9][0-9]{9}');
+      allow list: if isAdmin();
+      allow create: if signedIn() && m.matches('[6-9][0-9]{9}')
+        && request.resource.data.keys().hasOnly(['uid', 'email'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == request.auth.token.email;
+      allow update, delete: if isAdmin();
+    }
+
+    // Lets the admin load every user's loans in one go for the admin panel.
+    match /{path=**}/items/{item} {
+      allow read: if isAdmin();
+    }
+    // Lets the admin load every payment screenshot for the Payments tab.
+    match /{path=**}/payments/{pid} {
+      allow read: if isAdmin();
+    }
+  }
+}

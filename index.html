@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Byaj Book</title>
+<meta name="description" content="Track every loan you give, the interest it earns and when to collect.">
+<meta name="theme-color" content="#34C759">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Byaj Book">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, precise, Apple style money app for a moneylender on his phone
+   IDEA: an iOS Wallet style card stack: one bright earnings card, grouped lists below
+   PICTURE: the gradient earnings card with this month's ₹ and return %
+   COLOUR and TYPE: four accent themes (Mint, Ocean, Sunset, Grape), each light and dark; SF Pro, Inter fallback
+   LAYOUT: one column on phone, two columns of loan cards above 860px */
+body{--bg:#F2F2F7;--card:#FFFFFF;--ink:#000;--mut:#6C6C70;--sep:rgba(60,60,67,.16);--fill:rgba(118,118,128,.12);--red:#FF3B30;--green:#248A3D;--blur:rgba(242,242,247,.78);color-scheme:light}
+body.m-dark{--bg:#000;--card:#1C1C1E;--ink:#fff;--mut:#98989F;--sep:rgba(84,84,88,.55);--fill:rgba(118,118,128,.24);--red:#FF453A;--green:#30D158;--blur:rgba(0,0,0,.72);color-scheme:dark}
+.t-mint{--a:#34C759;--a2:#00C7BE;--at:#1F8E3D}.m-dark.t-mint{--a:#30D158;--a2:#00B3AC;--at:#30D158}
+.t-ocean{--a:#007AFF;--a2:#5AC8FA;--at:#007AFF}.m-dark.t-ocean{--a:#0A84FF;--a2:#3AA7E0;--at:#409CFF}
+.t-sunset{--a:#FF9500;--a2:#FF2D55;--at:#C25E00}.m-dark.t-sunset{--a:#FF9F0A;--a2:#FF375F;--at:#FFB340}
+.t-grape{--a:#AF52DE;--a2:#5856D6;--at:#8E3CC0}.m-dark.t-grape{--a:#BF5AF2;--a2:#5E5CE6;--at:#D08CF7}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;overflow-x:clip;transition:background .25s}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--a);outline-offset:2px;border-radius:10px}
+.wrap{max-width:1000px;margin:0 auto;padding:0 max(4vw,16px)}
+.bar{position:sticky;top:0;z-index:15;background:var(--blur);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:.5px solid var(--sep)}
+.bar .wrap{display:flex;align-items:center;gap:6px;min-height:52px}
+.bar .sp{flex:1}
+.ib{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--at)}
+.ib:hover{background:var(--fill)}
+.ib svg{width:22px;height:22px}
+.trial{font-size:13px;font-weight:600;color:var(--at);background:var(--fill);border-radius:99px;padding:7px 12px}
+h1{font-size:34px;line-height:1.1;font-weight:800;letter-spacing:-.02em;margin:14px 0 2px}
+.sub{color:var(--mut);margin:0 0 18px;font-size:15px}
+.card{background:var(--card);border-radius:18px;padding:16px}
+.sec{font-size:13px;color:var(--mut);margin:24px 4px 8px;font-weight:600;text-transform:none}
+.sec2{font-size:22px;font-weight:700;letter-spacing:-.01em;margin:28px 0 12px}
+.today{border-left:4px solid var(--a)}
+.today h2{font-size:17px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+.today h2 svg{width:20px;height:20px;color:var(--a)}
+.due{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:.5px solid var(--sep)}
+.due:first-of-type{border-top:0}
+.due p{margin:0;flex:1;font-size:15px}
+.due b{white-space:nowrap}
+.due .od{color:var(--red)}
+.pill{border-radius:99px;padding:8px 14px;font-size:14px;font-weight:600;min-height:38px;white-space:nowrap}
+.pill.a{background:var(--a);color:#fff}
+.pill.g{background:var(--fill);color:var(--at)}
+.nt{display:flex;gap:10px;align-items:center;margin-top:10px;font-size:14px;color:var(--mut);flex-wrap:wrap}
+.hero{border-radius:22px;padding:22px;color:#fff;background:linear-gradient(135deg,var(--a),var(--a2));box-shadow:0 12px 30px -14px var(--a);position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:rgba(255,255,255,.14)}
+.hero small{font-size:15px;opacity:.92;font-weight:500}
+.big{font-size:clamp(44px,12vw,64px);font-weight:800;letter-spacing:-.03em;line-height:1.02;margin:6px 0 12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ret{display:inline-flex;align-items:baseline;gap:8px;background:rgba(255,255,255,.2);border-radius:14px;padding:10px 14px;position:relative;z-index:1}
+.ret b{font-size:28px;font-weight:800;letter-spacing:-.02em}
+.ret span{font-size:14px;opacity:.95}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.tile{background:var(--card);border-radius:16px;padding:14px}
+.tile span{font-size:13px;color:var(--mut);display:block}
+.tile b{font-size:22px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tile b.r{color:var(--red)}
+.mrow{display:grid;grid-template-columns:3.6em minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;font-size:15px}
+.track{height:10px;background:var(--fill);border-radius:6px;overflow:hidden}
+.track i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--a),var(--a2))}
+.mrow b{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;font-size:15px}
+.mrow b em{font-style:normal;color:var(--mut);font-weight:500;font-size:13px;margin-left:6px}
+.mrow.cur span,.mrow.cur b{font-weight:800}
+.mrow3{display:grid;grid-template-columns:6.2em minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-top:.5px solid var(--sep)}
+.mrow3:first-child{border-top:0}
+.mrow3 div:first-child b{display:block;font-size:16px;white-space:nowrap}
+.mrow3 span{display:block;font-size:12px;color:var(--mut);white-space:nowrap}
+.mrow3.cur div:first-child b{color:var(--at)}
+.mrow3 .mv{text-align:right}.mrow3 .mv b{font-size:17px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.track i.fut{background:repeating-linear-gradient(45deg,var(--a) 0 5px,transparent 5px 9px);opacity:.7}
+.yr{display:flex;align-items:center;justify-content:center;gap:24px;margin:4px 0 10px}
+.yr b{font-size:28px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.yr .ib{font-size:30px;line-height:1;background:var(--fill)}.yr .ib:disabled{opacity:.3;cursor:default}
+.ytot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ytot span{font-size:12px;color:var(--mut);display:block}.ytot b{font-size:18px;white-space:nowrap}
+.mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}
+.mgrid button{background:var(--card);border-radius:12px;padding:10px 4px;min-height:60px;display:grid;gap:2px;justify-items:center}
+.mgrid span{font-size:13px;color:var(--mut)}.mgrid b{font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.mgrid .now span{color:var(--at);font-weight:700}
+.mgrid button[aria-pressed=true]{background:var(--a);color:#fff}.mgrid button[aria-pressed=true] span{color:#fff}
+.mh{margin:0 0 10px;font-size:20px}
+.hl{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:.5px solid var(--sep)}
+.hl small{display:block;font-size:12px;color:var(--mut);font-weight:400}
+.hl b{text-align:right;white-space:nowrap}
+.trial.end{color:var(--red)}.trial.pro{color:#fff;background:var(--a)}
+.lock{border-left:4px solid var(--red);margin-bottom:6px}.lock p{margin:6px 0 0;color:var(--mut);font-size:15px}.lock .btn{margin-top:12px}
+.pch{display:inline-block;border-radius:99px;padding:5px 10px;font-size:13px;font-weight:700;white-space:nowrap;background:var(--fill)}
+.pch.trial{color:var(--at)}.pch.pro{background:var(--a);color:#fff}.pch.expired,.pch.blocked{background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}
+.tiles.a4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.loan.au{display:flex;align-items:center;gap:12px}.au .pi{flex:1;display:grid;gap:2px}.au .pi b{font-size:17px;overflow-wrap:anywhere}.au small{color:var(--mut);font-size:13px}
+.al{padding:4px 16px}.hl>span{flex:1}.hl>b{max-width:48%}.hl b small{white-space:normal}.al .hl:first-child{border-top:0}
+.qk{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.qk button{background:var(--card);border-radius:99px;padding:8px 14px;min-height:40px;font-size:14px;font-weight:600;color:var(--at)}
+@media(max-width:520px){.tiles.a4{grid-template-columns:repeat(2,minmax(0,1fr))}.loan.au{flex-wrap:wrap}}
+[hidden]{display:none!important}
+.or{display:flex;align-items:center;gap:10px;margin:18px 2px 12px;color:var(--mut);font-size:13px}.or::before,.or::after{content:"";flex:1;height:.5px;background:var(--sep)}
+.gbtn{margin-top:0}.eye{color:var(--at);font-weight:600;font-size:14px;min-height:40px;padding:0 4px}
+.lnk{display:block;margin:10px auto 0;color:var(--at);font-weight:600;font-size:15px;min-height:40px}
+.okm{color:var(--green);font-size:14px;margin:6px 4px 0}.err:empty,.okm:empty{display:none}
+.swap{text-align:center;margin:16px 0 0;font-size:15px;color:var(--mut)}.lnk.in{display:inline;margin:0;min-height:0;padding:6px 2px}.err .lnk.in{font-size:14px}
+.paynote{margin:2px 0 0;font-size:16px;font-weight:600;text-align:center}
+.gtr{margin:8px 0 0;font-size:14px;color:var(--mut)}.gtr b{color:var(--ink);font-weight:600}
+.pend{border-left:4px solid #FF9500;margin-bottom:6px}.pend p{margin:6px 0 0;color:var(--mut);font-size:15px}
+.bdg{position:relative}.bdg i{position:absolute;top:2px;right:0;min-width:18px;height:18px;border-radius:9px;background:var(--red);color:#fff;font:700 11px/18px system-ui;font-style:normal;text-align:center;padding:0 4px}
+.vw .cnt{font-style:normal;background:var(--red);color:#fff;border-radius:99px;font-size:13px;padding:1px 7px;vertical-align:middle}
+.payc{display:grid;gap:12px;justify-items:center}.qr{width:min(260px,70vw);border-radius:16px;display:block;box-shadow:0 4px 18px rgba(0,0,0,.12)}
+.upi{display:flex;align-items:center;gap:10px;width:100%;background:var(--bg);border-radius:12px;padding:8px 8px 8px 14px}.upi span{font-size:12px;color:var(--mut)}.upi b{flex:1;overflow-wrap:anywhere;font-size:15px}
+.up{display:grid;place-items:center;gap:10px;min-height:120px;border:2px dashed var(--sep);border-radius:14px;padding:14px;color:var(--at);font-weight:600;cursor:pointer;text-align:center}
+.up img{max-height:260px;max-width:100%;border-radius:10px}
+.loan.pay{display:flex;gap:14px;align-items:flex-start}.thumb{flex:none;width:72px;height:110px;border-radius:10px;overflow:hidden;background:var(--fill)}.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.pinfo{flex:1;display:grid;gap:4px}.pinfo b{font-size:17px}.pinfo small{color:var(--mut);font-size:13px}.acts2{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.full{width:100%;border-radius:12px;display:block}
+.vw{display:flex;gap:22px;margin:30px 0 12px;align-items:baseline}
+.vw button{font-size:22px;font-weight:700;letter-spacing:-.01em;color:var(--mut);padding:4px 0;border-bottom:3px solid transparent}
+.vw button[aria-selected=true]{color:var(--ink);border-color:var(--a)}
+.tb{flex:none;min-width:40px;height:40px;border-radius:12px;background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c);font-weight:800;font-size:15px;padding:0 6px}
+.loan.pp{display:flex;align-items:center;gap:14px}
+.pp .pi{flex:1;display:grid;gap:1px}.pp .pi b{font-size:18px;overflow-wrap:anywhere}.pp small{color:var(--mut);font-size:13px}
+.chev{color:var(--mut);font-size:26px}
+.ring{flex:none;display:block}
+.bh{display:flex;gap:10px;align-items:center;background:var(--card);border-radius:12px;padding:10px 12px;font-size:14px;margin:8px 0 0;border-left:4px solid var(--c)}
+.bp{display:flex;gap:18px;align-items:center}.bp h4{margin:0 0 2px;font-size:22px;overflow-wrap:anywhere}.bp small{display:block;color:var(--mut);font-size:14px}
+.hb{width:100%;text-align:left;padding:10px 14px;border-top:.5px solid var(--sep);border-radius:0}.hb:first-child{border-top:0}
+.hb small{display:block}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--fill);border-radius:10px;padding:2px;gap:2px}
+.seg button{border-radius:8px;min-height:36px;font-size:14px;font-weight:500;padding:0 6px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--card);font-weight:600;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.m-dark .seg button[aria-pressed=true]{background:#636366}
+.search{width:100%;border:0;background:var(--fill);border-radius:12px;padding:10px 14px;min-height:44px;font-size:17px;margin-bottom:10px}
+.ctl{display:grid;gap:10px;margin-bottom:12px}
+.list{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.loan{background:var(--card);border-radius:18px;padding:14px 16px;text-align:left;width:100%;display:block}
+.lt{display:flex;align-items:flex-start;gap:10px}
+.lt .nm{flex:1;font-weight:700;font-size:18px;overflow-wrap:anywhere}
+.lt .nm small{display:block;font-weight:400;font-size:14px;color:var(--mut);margin-top:2px}
+.lt .nm small.od{color:var(--red);font-weight:600}
+.kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0 12px;padding-top:12px;border-top:.5px solid var(--sep)}
+.kv span{font-size:12px;color:var(--mut);display:block}
+.kv b{font-size:16px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.kv b.e{color:var(--green)}
+.st{width:100%;min-height:44px;border-radius:12px;font-weight:600;font-size:15px;background:var(--fill);color:var(--ink)}
+.st.ok{background:var(--a);color:#fff}
+.empty{text-align:center;color:var(--mut);padding:36px 16px}
+.note{font-size:13px;color:var(--mut);margin:16px 4px 100px}
+.fab{position:fixed;right:18px;bottom:22px;z-index:12;width:58px;height:58px;border-radius:50%;background:var(--a);color:#fff;display:grid;place-items:center;box-shadow:0 10px 24px -6px var(--a)}
+.fab svg{width:28px;height:28px}
+/* sheet */
+.veil{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;z-index:20}
+.sheet{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(540px,100%);max-height:94vh;overflow:auto;background:var(--bg);border-radius:14px 14px 0 0;padding:8px 16px 28px;display:none;z-index:21}
+.open .veil,.open .sheet{display:block}
+.grab{width:38px;height:5px;border-radius:3px;background:var(--sep);margin:2px auto 6px}
+.nav{display:flex;align-items:center;min-height:44px;margin-bottom:10px}
+.nav h3{flex:1;text-align:center;margin:0;font-size:17px;font-weight:700}
+.nav button{color:var(--at);font-size:17px;min-height:44px;padding:0 4px;min-width:70px}
+.nav .r{text-align:right;font-weight:700}
+.grp{background:var(--card);border-radius:12px;overflow:hidden;margin-bottom:8px}
+.fl{display:flex;align-items:center;gap:10px;padding:0 14px;min-height:50px;border-top:.5px solid var(--sep)}
+.fl:first-child{border-top:0}
+.fl label{width:8.2em;flex:none;font-size:16px}
+.fl input{flex:1;border:0;background:none;min-height:48px;font-size:17px;text-align:right;width:100%}
+.fl input::placeholder{color:var(--mut)}
+.gl{font-size:13px;color:var(--mut);margin:16px 14px 6px}
+.calc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.calc div{background:var(--card);border-radius:12px;padding:10px 12px}
+.calc span{font-size:12px;color:var(--mut);display:block}
+.calc b{font-size:18px;white-space:nowrap}
+.calc b.e{color:var(--at)}
+.delb{width:100%;min-height:50px;border-radius:12px;background:var(--card);color:var(--red);font-weight:600;margin-top:18px}
+.err{color:var(--red);font-size:14px;min-height:20px;margin:8px 4px 0}
+.hint{font-size:13px;color:var(--mut);margin:6px 14px 0}
+/* theme picker */
+.sw{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.sw button{display:grid;gap:6px;justify-items:center;font-size:13px;padding:8px 0;border-radius:12px}
+.sw i{width:52px;height:52px;border-radius:50%;display:block;border:3px solid transparent;outline:2px solid transparent}
+.sw button[aria-pressed=true] i{border-color:var(--card);outline-color:var(--ink)}
+.sw button[aria-pressed=true]{font-weight:700}
+.prev{border-radius:16px;padding:14px;color:#fff;margin:12px 0 0;font-weight:700}
+/* login */
+.login{max-width:420px;margin:8vh auto;padding:0 16px}
+.login .hero h1{color:#fff;margin:8px 0 6px}
+.login .hero p{margin:0;opacity:.95;position:relative;z-index:1}
+.lf{margin-top:16px}
+.demo{background:var(--card);border-radius:12px;padding:12px 14px;font-size:14px;margin-bottom:10px;border-left:4px solid var(--a)}
+.btn{width:100%;min-height:50px;border-radius:12px;background:var(--a);color:#fff;font-weight:600;font-size:17px;margin-top:12px}
+.btn.g{background:var(--card);color:var(--at)}
+.toast{position:fixed;left:50%;top:12px;transform:translateX(-50%);width:min(440px,calc(100% - 24px));background:var(--card);color:var(--ink);padding:12px 14px;border-radius:16px;display:none;gap:12px;align-items:center;z-index:30;font-size:15px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.toast span{flex:1}
+.toast button{color:var(--at);font-weight:700;min-height:36px}
+@media(min-width:860px){.list{grid-template-columns:repeat(2,minmax(0,1fr))}.top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px;align-items:start}.top .tiles{margin-top:0}.ctl{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:center}.ctl .search{margin:0}}
+@media(max-width:400px){.kv{grid-template-columns:repeat(2,minmax(0,1fr))}.fl label{width:7em}}
+@media(prefers-reduced-motion:no-preference){.open .sheet{animation:up .28s cubic-bezier(.2,.8,.2,1)}@keyframes up{from{transform:translate(-50%,40px);opacity:0}}}
+</style>
+</head>
+<body class="t-mint m-light">
+<div id="app"><p class="wrap" style="padding:40px 16px">Opening your ledger…</p></div>
+<div class="veil" id="veil"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+<div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="tbtn">Undo</button></div>
+<div id="rc"></div>
+<script type="module">
+/* ============================================================
+   STEP 1 OF SETUP: paste your Firebase web config below.
+   Firebase console > Project settings > Your apps > Web app > Config.
+   Until you do, the app runs in DEMO MODE (data stays on this phone only).
+   ============================================================ */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAXNFWaqLm6S8u5Toh9358goUa5ZyXuG34",
+  authDomain: "byaj-book-201e7.firebaseapp.com",
+  projectId: "byaj-book-201e7",
+  storageBucket: "byaj-book-201e7.firebasestorage.app",
+  messagingSenderId: "494518377215",
+  appId: "1:494518377215:web:7d68c103e87cae36e10aca"
+};
+/* ADMIN. firestore.rules is what really enforces this; keep both files the same. */
+const ADMIN_PHONES = ['+917326813521'];   // admin by mobile OTP, used once OTP is switched on later
+/* Admin by account ID (works with Google or password login). Sign up first, then copy your
+   User UID from Firebase console > Authentication > Users and paste it here AND in firestore.rules. */
+const ADMIN_UIDS = ['PASTE_YOUR_ADMIN_UID'];
+const PHONE_OTP_ENABLED = false;          // switch to true after Blaze billing is set up
+/* Where the Upgrade button goes: your Razorpay subscription link, or https://wa.me/91XXXXXXXXXX for WhatsApp. Leave '' to hide. */
+const UPGRADE_LINK = '';
+const PRO_PRICE = '₹99 / month';
+/* Pay now screen: your UPI details and QR image (pay-qr.png in this folder). */
+const UPI_ID = 'shubhamkallo@ptaxis';
+const UPI_NAME = 'SHUBHAM KALLO';
+const PRO_AMOUNT = 99;      // rupees per month
+const PRO_DAYS = 30;        // days of Pro added when you approve a payment
+const FB = !FIREBASE_CONFIG.apiKey.startsWith('PASTE');
+const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
+let fb = null;
+if (FB) {
+  try {
+    const [A, U, S] = await Promise.all([import(SDK+'firebase-app.js'), import(SDK+'firebase-auth.js'), import(SDK+'firebase-firestore.js')]);
+    const app = A.initializeApp(FIREBASE_CONFIG);
+    fb = { A, U, S, auth: U.getAuth(app), db: S.getFirestore(app) };
+    fb.auth.languageCode = 'en';
+    if (['localhost','127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).has('emu')) {
+      U.connectAuthEmulator(fb.auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+      S.connectFirestoreEmulator(fb.db, '127.0.0.1', 8089);
+      fb.auth.settings.appVerificationDisabledForTesting = true;
+    }
+  } catch (e) { console.error(e); document.getElementById('app').innerHTML = '<p style="padding:40px 16px">Could not load sign in. Check your internet and refresh.</p>'; throw e; }
+}
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const inr=n=>'₹'+Math.round(n||0).toLocaleString('en-IN');
+const pct=(x,a)=>a?((x/a*100).toFixed(1).replace(/\.0$/,'')+'%'):'0%';
+const D='-';
+const iso=d=>d.getFullYear()+D+String(d.getMonth()+1).padStart(2,'0')+D+String(d.getDate()).padStart(2,'0');
+const today=()=>iso(new Date());
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const FULL=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const pd=s=>{if(!s)return null;const [y,m,d]=s.split(/\D/).map(Number);return new Date(y,m-1,d)};
+const fd=s=>{const d=pd(s);return d?d.getDate()+' '+MON[d.getMonth()]+' '+d.getFullYear():'Not set'};
+const mkey=s=>s?s.slice(0,7):'';
+const TRIAL=14;
+const THEMES=[['mint','Mint','#34C759','#00C7BE'],['ocean','Ocean','#007AFF','#5AC8FA'],['sunset','Sunset','#FF9500','#FF2D55'],['grape','Grape','#AF52DE','#5856D6']];
+const IC={
+ bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0 -12 0c0 7 -3 9 -3 9h18s-3 -2 -3 -9"/><path d="M13.7 21a2 2 0 0 1 -3.4 0"/></svg>',
+ paint:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.3" fill="currentColor"/><circle cx="12" cy="7.5" r="1.3" fill="currentColor"/><circle cx="16" cy="10" r="1.3" fill="currentColor"/><path d="M12 21a2.5 2.5 0 0 1 0 -5h1.5a2.5 2.5 0 0 0 2.5 -2.5"/></svg>',
+ out:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1 -2 -2V5a2 2 0 0 1 2 -2h4"/><path d="M16 17l5 -5l-5 -5"/><path d="M21 12H9"/></svg>',
+ shield:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5 -3.5 8 -8 9c-4.5 -1 -8 -4 -8 -9V6z"/><path d="M9 12l2 2l4 -4"/></svg>',
+ refresh:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0 -2.3 5.7"/><path d="M20 4v7h-7"/></svg>',
+ plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'
+};
+
+let view='loans',store=null,profile=null,loans=[],tab='all',q='',lastDel=null,otp=null,stage='start',phone='',loaded=false,authUser=null,confirmRes=null,rv=null,busy=false,acct=null,acctLoaded=false,page='app',lastLabel='';
+const adm={users:[],items:[],pays:[],loaded:false,tab:'users',q:'',err:''};
+let pays=[],admPend=0;
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+/* theme */
+const mq=matchMedia('(prefers-color-scheme: dark)');
+function theme(){return {t:(profile&&profile.theme)||ls.get('bb_t')||'mint',m:(profile&&profile.mode)||ls.get('bb_m')||'auto'}}
+function applyTheme(){const {t,m}=theme();const dark=m==='dark'||(m==='auto'&&mq.matches);document.body.className='t-'+t+' m-'+(dark?'dark':'light')+(document.body.classList.contains('open')?' open':'')}
+mq.addEventListener&&mq.addEventListener('change',applyTheme);
+applyTheme();
+
+/* storage: Firestore users/{uid}/items (private per person), or this browser in demo mode */
+function fbStore(uid){
+  const {S,db}=fb,col=S.collection(db,'users',uid,'items');
+  return {
+    listen(cb){return S.onSnapshot(col,s=>cb(s.docs.map(d=>({id:d.id,...d.data()}))),e=>{console.error(e);if(fb.auth.currentUser)toast('Could not load your data. Check the Firestore rules (setup step 2).',null);cb([])})},
+    put(k,v){return S.setDoc(S.doc(col,k),v).catch(e=>{console.error(e);toast(e.code==='permission-denied'?'Your plan has ended, so changes are locked. Upgrade to Pro to continue.':'Could not save. Check your internet.',null)})},
+    del(k){return S.deleteDoc(S.doc(col,k))}
+  };
+}
+/* plans: trial (counts down by itself), pro (until a date), blocked (paused). Stored in users/{uid}, which only the admin can change. */
+const tms=v=>v==null?0:typeof v==='number'?v:v.toMillis?v.toMillis():v.seconds!=null?v.seconds*1000:(+new Date(v)||0);
+const fdm=ms=>ms?fd(iso(new Date(ms))):'Not set';
+function plan(a){
+  if(!a)return {kind:'none',active:true,label:'Starting…'};
+  const now=Date.now(),te=tms(a.trialEnds),pu=tms(a.proUntil);
+  if(a.plan==='blocked')return {kind:'blocked',active:false,label:'Account paused'};
+  if(a.plan==='pro'&&pu>now){const d=Math.ceil((pu-now)/864e5);return {kind:'pro',active:true,days:d,end:pu,label:'Pro · '+(d<=7?d+' day'+(d===1?'':'s')+' left':'till '+fdm(pu))}}
+  if(te>now){const d=Math.ceil((te-now)/864e5);return {kind:'trial',active:true,days:d,end:te,label:'Trial · '+d+' day'+(d===1?'':'s')+' left'}}
+  return {kind:'expired',active:false,end:a.plan==='pro'?pu:te,label:a.plan==='pro'?'Pro ended':'Trial ended'};
+}
+const canEdit=()=>plan(acct).active;
+const isAdmin=()=>!FB||!!(authUser&&(ADMIN_UIDS.includes(authUser.uid)||
+  (authUser.phoneNumber&&ADMIN_PHONES.includes(authUser.phoneNumber)&&authUser.providerData.some(p=>p.providerId==='phone'))));
+const asMobile=v=>{const d=String(v||'').replace(/\D/g,'').replace(/^(91|0)(?=\d{10}$)/,'');return /^[6-9]\d{9}$/.test(d)?d:''};
+const asEmail=v=>{v=String(v||'').trim().toLowerCase();return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)?v:''};
+const maskEmail=e=>{const [a,b]=e.split('@');return a.slice(0,2)+'•••@'+b};
+const contactOf=u=>({phone:(u&&u.phoneNumber)||'',email:(u&&u.email)||''});
+/* mobile number logins: logins/{10 digits} = {uid, email}. The account's real email is used for password reset. */
+const LOGIN={
+  async emailFor(m){if(!FB){const u=demoUsers()[m];return u?u.email:''}const {S,db}=fb;const d=await S.getDoc(S.doc(db,'logins',m));return d.exists()?d.data().email:''},
+  async save(m,uid,email){if(!FB)return;const {S,db}=fb;await S.setDoc(S.doc(db,'logins',m),{uid,email})}
+};
+const demoUsers=()=>{try{return JSON.parse(localStorage.getItem('bb_demo_users2')||'{}')}catch(e){return {}}};
+let demoCb=null;
+const demoAcct=()=>{try{return JSON.parse(localStorage.getItem('bb_acct')||'null')}catch(e){return null}};
+const saveDemoAcct=a=>{ls.set('bb_acct',JSON.stringify(a));demoCb&&demoCb(a)};
+let creating=false,mySid='',claimDone=true,claimSeq=0,freshLogin=false,kickMsg='';
+const newSid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+const devName=()=>{const u=navigator.userAgent;const os=/Android/i.test(u)?'Android':/iPhone|iPad/i.test(u)?'iPhone':/Windows/i.test(u)?'Windows':/Mac/i.test(u)?'Mac':'Device';const br=/EdgA?\//.test(u)?'Edge':/SamsungBrowser/.test(u)?'Samsung Internet':/CriOS|Chrome/.test(u)?'Chrome':/Firefox|FxiOS/.test(u)?'Firefox':/Safari/.test(u)?'Safari':'Browser';return os+' · '+br};
+const sessObj=S=>({id:mySid,device:devName(),at:S?S.serverTimestamp():Date.now()});
+const ACC={
+  listen(uid,cb){if(FB){const {S,db}=fb;return S.onSnapshot(S.doc(db,'users',uid),d=>cb(d.exists()?{uid:d.id,...d.data()}:null),e=>{console.error(e);cb(null)})}
+    demoCb=cb;cb(demoAcct());return ()=>{demoCb=null}},
+  create(o){if(creating)return Promise.resolve();creating=true;setTimeout(()=>creating=false,8000);if(FB){const {S,db}=fb;return S.setDoc(S.doc(db,'users',authUser.uid),{name:o.name,phone:o.phone||'',email:o.email||'',plan:'trial',trialEnds:S.Timestamp.fromMillis(Date.now()+TRIAL*864e5),createdAt:S.serverTimestamp(),session:sessObj(S)}).catch(e=>console.error(e))}
+    saveDemoAcct({uid:'me',name:o.name,phone:o.phone||'',email:'',plan:'trial',trialEnds:Date.now()+TRIAL*864e5,createdAt:Date.now()});return Promise.resolve()},
+  claim(uid){const {S,db}=fb;return S.updateDoc(S.doc(db,'users',uid),{session:sessObj(S)}).catch(e=>{/* no account doc yet: the session is saved when it is created */})},
+  rename(n){if(FB){const {S,db}=fb;return S.updateDoc(S.doc(db,'users',authUser.uid),{name:n}).catch(()=>{})}const a=demoAcct();if(a)saveDemoAcct({...a,name:n});return Promise.resolve()}
+};
+/* sample users, only in demo mode, so the admin panel can be previewed before Firebase is set up */
+const SAMPLE=(()=>{const n=Date.now(),D=864e5,d=x=>iso(new Date(n+x*D));
+  const users=[{uid:'s1',name:'Rakesh Mohanty',phone:'+919437000001',plan:'pro',proUntil:n+20*D,trialEnds:n-26*D,createdAt:n-40*D},
+    {uid:'s2',name:'Priya Sahoo',email:'priya@example.com',plan:'trial',trialEnds:n+6*D,createdAt:n-8*D},
+    {uid:'s3',name:'Deepak Rout',phone:'+919437000003',plan:'trial',trialEnds:n-2*D,createdAt:n-16*D}];
+  const L=(uid,name,amount,extra,g,r,st,ro)=>({id:uid+name+g,uid,kind:'loan',mode:'flat',name,amount,extra,date:d(g),returnDate:d(r),status:st,receivedOn:ro==null?'':d(ro)});
+  const items=[L('s1','Manoj Behera',25000,2500,-60,-30,'received',-29),L('s1','Sunita Nayak',40000,3600,-20,25,'pending'),L('s1','Ajay Patra',15000,1200,-45,-5,'pending'),
+    L('s2','Kiran Das',10000,800,-6,24,'pending'),L('s3','Bapi Swain',30000,3000,-15,15,'pending'),L('s3','Gita Rath',8000,600,-40,-10,'received',-8)];
+  let sp=null;const pays=()=>{if(!sp){const c=document.createElement('canvas');c.width=360;c.height=640;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,360,640);x.fillStyle='#1BA672';x.beginPath();x.arc(180,170,56,0,7);x.fill();
+    x.fillStyle='#111';x.font='bold 40px sans-serif';x.textAlign='center';x.fillText('₹99',180,300);x.font='20px sans-serif';x.fillText('Paid to SHUBHAM KALLO',180,345);x.fillStyle='#888';x.font='16px sans-serif';x.fillText('Sample screenshot (demo)',180,390);
+    sp=[{id:'sp1',uid:'s2',name:'Priya Sahoo',amount:99,utr:'634512987654',img:c.toDataURL('image/jpeg',.7),status:'pending',createdAt:n-3*36e5}]}return sp};
+  return {users,items,pays}})();
+const ADM={
+  async load(){adm.err='';
+    if(FB){const {S,db}=fb;const [us,it]=await Promise.all([S.getDocs(S.collection(db,'users')),S.getDocs(S.collectionGroup(db,'items'))]);
+      adm.users=us.docs.map(d=>({uid:d.id,...d.data()}));
+      adm.items=it.docs.filter(d=>d.data().kind==='loan').map(d=>({...d.data(),id:d.id,uid:d.ref.parent.parent.id}));
+      const ps=await S.getDocs(S.collectionGroup(db,'payments'));adm.pays=ps.docs.map(d=>({...d.data(),id:d.id,uid:d.ref.parent.parent.id}));}
+    else{const me=demoAcct();adm.users=[...(me?[{...me,uid:'me'}]:[]),...SAMPLE.users];adm.items=[...loans.map(l=>({...l,uid:'me'})),...SAMPLE.items];
+      adm.pays=[...demoPays().map(x=>({...x,uid:'me'})),...SAMPLE.pays()]}
+    admPend=adm.pays.filter(x=>x.status==='pending').length;
+    adm.loaded=true},
+  async setPlan(uid,o){
+    if(FB){const {S,db}=fb,d={plan:o.plan};if(o.trialEnds)d.trialEnds=S.Timestamp.fromMillis(o.trialEnds);if(o.proUntil)d.proUntil=S.Timestamp.fromMillis(o.proUntil);await S.updateDoc(S.doc(db,'users',uid),d)}
+    else if(uid==='me')saveDemoAcct({...demoAcct(),...o});
+    const u=adm.users.find(x=>x.uid===uid);if(u)Object.assign(u,o);
+    const s=SAMPLE.users.find(x=>x.uid===uid);if(s)Object.assign(s,o)}
+};
+/* payments: users/{uid}/payments/{id} with a compressed screenshot. Only the user and the admin can see them. */
+let payCb=null;
+const demoPays=()=>{try{return JSON.parse(localStorage.getItem('bb_pays')||'[]')}catch(e){return []}};
+const saveDemoPays=a=>{ls.set('bb_pays',JSON.stringify(a));payCb&&payCb(a)};
+const PAY={
+  listen(uid,cb){if(FB){const {S,db}=fb;return S.onSnapshot(S.collection(db,'users',uid,'payments'),s=>cb(s.docs.map(d=>({id:d.id,...d.data()}))),e=>{console.error(e);cb([])})}
+    payCb=cb;cb(demoPays());return ()=>{payCb=null}},
+  submit(o){const d={amount:o.amount,utr:o.utr||'',img:o.img,name:o.name||'',status:'pending'};
+    if(FB){const {S,db}=fb;return S.addDoc(S.collection(db,'users',authUser.uid,'payments'),{...d,createdAt:S.serverTimestamp()})}
+    saveDemoPays([...demoPays(),{...d,id:'p'+Date.now(),createdAt:Date.now()}]);return Promise.resolve()},
+  async review(uid,pid,status){
+    if(FB){const {S,db}=fb;await S.updateDoc(S.doc(db,'users',uid,'payments',pid),{status,reviewedAt:S.serverTimestamp()})}
+    else if(uid==='me')saveDemoPays(demoPays().map(x=>x.id===pid?{...x,status,reviewedAt:Date.now()}:x));
+    const x=adm.pays.find(x=>x.id===pid&&x.uid===uid);if(x)x.status=status;
+    admPend=adm.pays.filter(x=>x.status==='pending').length}
+};
+function shrink(file){return new Promise((res,rej)=>{const r=new FileReader();r.onerror=()=>rej(new Error('read'));r.onload=()=>{const im=new Image();im.onerror=()=>rej(new Error('image'));im.onload=()=>{
+  let max=1100,q=.72,out='';for(let i=0;i<6;i++){const s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',q);if(out.length<700000)break;max*=.8;q-=.08}
+  out.length<880000?res(out):rej(new Error('big'))};im.src=r.result};r.readAsDataURL(file)})}
+function localStore(){
+  const K='byajbook';
+  let mem={};try{mem=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}
+  let fn=null;
+  const save=()=>{ls.set(K,JSON.stringify(mem));fn&&fn(Object.entries(mem).map(([id,v])=>({id,...v})))};
+  return {listen(cb){fn=cb;save()},put(k,v){mem[k]=v;save();return Promise.resolve()},del(k){delete mem[k];save();return Promise.resolve()}};
+}
+
+/* money */
+function extra(l){
+  if(l.mode==='pct'){const s=pd(l.date),e=pd(l.returnDate)||new Date();if(!s)return 0;return (+l.amount||0)*(+l.extra||0)/100*Math.max(0,Math.round((e-s)/864e5))/30}
+  return +l.extra||0;
+}
+const recvd=l=>l.status==='received';
+const overdue=l=>!recvd(l)&&l.returnDate&&l.returnDate<today();
+const dueToday=l=>!recvd(l)&&l.returnDate===today();
+
+/* borrowers and trust score: worked out from each person's own loan history */
+const bk=s=>String(s||'').trim().toLowerCase().replace(/\s+/g,' ');
+const gap=(a,b)=>Math.max(0,Math.round((pd(b)-pd(a))/864e5));
+function trust(ls){
+  const t=today(),closed=ls.filter(recvd);
+  const late=closed.filter(l=>l.returnDate&&l.receivedOn&&l.receivedOn>l.returnDate);
+  const onT=closed.length-late.length,lateD=late.map(l=>gap(l.returnDate,l.receivedOn));
+  const avgLate=lateD.length?lateD.reduce((s,x)=>s+x,0)/lateD.length:0;
+  const od=ls.filter(overdue),odD=od.map(l=>gap(l.returnDate,t));
+  const r={closed:closed.length,onT,late:late.length,avgLate,od:od.length,maxOd:Math.max(0,...odD),score:null};
+  if(!closed.length&&!od.length)return r;
+  let hist=70;
+  if(closed.length){const pts=closed.map(l=>l.returnDate&&l.receivedOn&&l.receivedOn>l.returnDate?Math.max(20,100-3*gap(l.returnDate,l.receivedOn)):100);
+    hist=(pts.reduce((s,x)=>s+x,0)+70)/(closed.length+1)}
+  const pen=odD.reduce((s,x)=>s+Math.min(35,12+x/2),0);
+  r.score=Math.max(0,Math.min(100,Math.round(hist-pen)));
+  return r;
+}
+function band(s){
+  if(s==null)return {l:'New borrower',c:'#8E8E93'};
+  if(s>=80)return {l:'Excellent',c:'#34C759'};
+  if(s>=60)return {l:'Good',c:'#30B0C7'};
+  if(s>=40)return {l:'Average',c:'#FF9500'};
+  return {l:'Risky',c:'#FF3B30'};
+}
+function borrowers(){
+  const m={};
+  loans.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')).forEach(l=>{const k=bk(l.name);if(!k)return;
+    const b=m[k]||(m[k]={key:k,name:l.name.trim(),phone:'',loans:[]});b.loans.push(l);if(l.phone)b.phone=l.phone});
+  return Object.values(m).map(b=>{const tr=trust(b.loans);return {...b,...tr,
+    given:b.loans.reduce((s,l)=>s+(+l.amount||0),0),
+    earned:b.loans.filter(recvd).reduce((s,l)=>s+extra(l),0),
+    out:b.loans.filter(l=>!recvd(l)).reduce((s,l)=>s+(+l.amount||0),0)}});
+}
+function why(b){
+  const w=[];
+  if(b.od)w.push(`${b.od} loan${b.od===1?'':'s'} overdue right now, up to ${b.maxOd} day${b.maxOd===1?'':'s'}`);
+  if(b.closed)w.push(`Paid ${b.onT} of ${b.closed} loan${b.closed===1?'':'s'} on time`);
+  if(b.late)w.push(`Late ${b.late} time${b.late===1?'':'s'}, about ${Math.round(b.avgLate)} day${Math.round(b.avgLate)===1?'':'s'} late on average`);
+  if(!w.length)w.push('No repayment history yet. The score appears after the first loan is repaid or falls overdue');
+  return w;
+}
+const ring=(s,size)=>{const b=band(s),r=size/2-5,c=2*Math.PI*r,f=s==null?0:s/100;
+  return `<svg class="ring" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="var(--fill)" stroke-width="${size>60?9:5}"/><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${b.c}" stroke-width="${size>60?9:5}" stroke-linecap="round" stroke-dasharray="${(c*f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 ${size/2} ${size/2})"/><text x="50%" y="50%" text-anchor="middle" dominant-baseline="central" fill="var(--ink)" font-weight="800" font-size="${size>60?size*.3:size*.34}">${s==null?'New':s}</text></svg>`};
+
+/* reminders */
+const canNotify=()=>{try{return 'Notification' in window}catch(e){return false}};
+async function show(title,body,tag){
+  try{const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();
+    if(r){await r.showNotification(title,{body,tag,icon:'icon-192.png',badge:'icon-192.png'});return true}
+    new Notification(title,{body,tag,icon:'icon-192.png'});return true}catch(e){return false}}
+function notifyDue(){
+  if(!canNotify()||Notification.permission!=='granted')return;
+  loans.filter(dueToday).forEach(l=>{const k='bb_n_'+today()+'_'+l.id;if(ls.get(k))return;
+    show('Collection due today','Today you have to collect money from '+l.name+' ('+inr((+l.amount||0)+extra(l))+').',k).then(ok=>{if(ok)ls.set(k,'1')})});
+}
+async function askNotify(){
+  let r='unsupported';
+  try{if(canNotify())r=await Notification.requestPermission()}catch(e){}
+  if(r==='granted'){toast('Reminders are on for this device.',null);notifyDue()}
+  else toast('This browser blocked pop up alerts here, so reminders will show at the top of the app each day.',null);
+  render();
+}
+
+function render(){
+  applyTheme();
+  if(FB&&authUser&&!docsLoaded){$('#app').innerHTML='<p class="wrap" style="padding:40px 16px">Opening your ledger…</p>';return}
+  if(!profile||!profile.name||!profile.signedIn)return renderLogin();
+  if(!acctLoaded){$('#app').innerHTML='<p class="wrap" style="padding:40px 16px">Opening your ledger…</p>';return}
+  if(page==='admin'&&isAdmin())return renderAdmin();
+  const P=plan(acct),ro=!P.active;lastLabel=P.label;
+  const now=today(),cm=mkey(now),d=new Date();
+  const recd=loans.filter(recvd),pend=loans.filter(l=>!recvd(l));
+  const rk=l=>mkey(l.receivedOn||l.returnDate||l.date);
+  const byM={},byA={};recd.forEach(l=>{const k=rk(l);byM[k]=(byM[k]||0)+extra(l);byA[k]=(byA[k]||0)+(+l.amount||0)});
+  const earned=byM[cm]||0,given=byA[cm]||0,countM=recd.filter(l=>rk(l)===cm).length;
+  const allE=recd.reduce((s,l)=>s+extra(l),0),allA=recd.reduce((s,l)=>s+(+l.amount||0),0);
+  const out=pend.reduce((s,l)=>s+(+l.amount||0),0),pint=pend.reduce((s,l)=>s+extra(l),0),ods=pend.filter(overdue);
+  const dues=pend.filter(dueToday);
+  const months=[-1,0,1].map(i=>{const t=new Date(d.getFullYear(),d.getMonth()+i,1),k=iso(t).slice(0,7);
+    const exp=pend.filter(l=>mkey(l.returnDate)===k).reduce((s,l)=>s+extra(l),0);
+    return {k,i,l:MON[t.getMonth()]+' '+t.getFullYear(),tag:['Last month','This month','Next month'][i+1],e:byM[k]||0,a:byA[k]||0,exp}});
+  const mx=Math.max(1,...months.map(m=>m.i>0?m.exp:m.e));
+  let list=loans.slice().sort((a,b)=>(a.returnDate||'9').localeCompare(b.returnDate||'9'));
+  if(tab==='all')list.sort((a,b)=>(recvd(a)-recvd(b)));
+  if(tab==='pending')list=pend.slice().sort((a,b)=>(a.returnDate||'9').localeCompare(b.returnDate||'9'));
+  if(tab==='received')list=recd.slice().sort((a,b)=>(b.receivedOn||'').localeCompare(a.receivedOn||''));
+  if(tab==='overdue')list=ods;
+  if(q)list=list.filter(l=>((l.name||'')+' '+(l.guarantor||'')).toLowerCase().includes(q.toLowerCase()));
+  const counts={all:loans.length,pending:pend.length,received:recd.length,overdue:ods.length};
+  const B=borrowers(),bm=Object.fromEntries(B.map(b=>[b.key,b]));
+  let people=B.slice().sort((a,b)=>(b.score??-1)-(a.score??-1)||b.given-a.given);
+  if(q)people=people.filter(b=>b.key.includes(q.toLowerCase()));
+  const chip=l=>{const b=bm[bk(l.name)];if(!b)return '';const c=band(b.score);return `<button class="tb" data-b="${esc(b.key)}" style="--c:${c.c}" aria-label="Trust score ${b.score??'new'}, open profile">${b.score==null?'New':b.score}</button>`};
+  const perm=canNotify()?Notification.permission:'unsupported';
+  const remind=(dues.length||ods.length)?`<div class="card today"><h2>${IC.bell}${dues.length?'Collect today':'Overdue collections'}</h2>
+    ${dues.map(l=>`<div class="due"><p>Today you have to collect money from <b>${esc(l.name)}</b>. <span style="color:var(--mut)">${inr((+l.amount||0)+extra(l))} due</span></p><button class="pill a" data-s="${esc(l.id)}">Received</button></div>`).join('')}
+    ${ods.map(l=>`<div class="due"><p><b>${esc(l.name)}</b> <span class="od">was due ${fd(l.returnDate)}</span>. <span style="color:var(--mut)">${inr((+l.amount||0)+extra(l))}</span></p><button class="pill g" data-s="${esc(l.id)}">Received</button></div>`).join('')}
+    </div>`:'';
+  $('#app').innerHTML=`<div class="bar"><div class="wrap"><button class="trial ${ro?'end':P.kind==='pro'?'pro':''}" id="plan">${esc(P.label)}</button><span class="sp"></span>${isAdmin()?`<button class="ib bdg" id="adm" aria-label="Admin panel">${IC.shield}${admPend?`<i>${admPend}</i>`:''}</button>`:''}
+    <button class="ib" id="bell" aria-label="Reminders">${IC.bell}</button><button class="ib" id="thm" aria-label="Theme">${IC.paint}</button><button class="ib" id="out" aria-label="Sign out">${IC.out}</button></div></div>
+  <div class="wrap">
+  <h1>Byaj Book</h1><p class="sub">Namaste, ${esc(profile.name)}</p>
+  ${(()=>{const lp=pays.slice().sort((a,b)=>tms(b.createdAt)-tms(a.createdAt))[0];if(!lp)return '';
+    if(lp.status==='pending')return `<div class="card pend"><b>Payment under review</b><p>We got your screenshot of ${inr(lp.amount)}. Pro starts as soon as the admin approves it.</p></div>`;
+    if(lp.status==='rejected'&&ro)return `<div class="card lock"><b>Your last payment was not approved.</b><p>Check the amount and UPI ID, then send a new screenshot, or contact the admin.</p></div>`;return ''})()}
+  ${ro?`<div class="card lock"><b>${P.kind==='blocked'?'Your account is paused.':P.kind==='expired'&&acct&&acct.plan==='pro'?'Your Pro plan has ended.':'Your free trial has ended.'}</b><p>You can still see all your loans, but adding or changing anything needs Byaj Book Pro.</p><button class="btn" id="up1">See Pro plan</button></div>`:''}
+  ${remind}
+  ${perm==='default'&&!profile.noNudge?`<div class="nt"><span>Get an alert on each collection date.</span><button class="pill g" id="on">Turn on reminders</button></div>`:''}
+  <p class="sec">${FULL[d.getMonth()].toUpperCase()} ${d.getFullYear()}</p>
+  <div class="top">
+   <div class="hero"><small>Interest earned this month</small><div class="big">${inr(earned)}</div>
+     <div class="ret"><b>${pct(earned,given)}</b><span>return on ${inr(given)} given · ${countM} payment${countM===1?'':'s'}</span></div></div>
+   <div class="tiles">
+     <div class="tile"><span>Money out now</span><b>${inr(out)}</b></div>
+     <div class="tile"><span>Interest pending</span><b>${inr(pint)}</b></div>
+     <div class="tile"><span>Return, all time</span><b>${pct(allE,allA)}</b></div>
+     <div class="tile"><span>Overdue</span><b class="${ods.length?'r':''}">${ods.length}</b></div>
+   </div>
+  </div>
+  <p class="sec">INTEREST BY MONTH</p>
+  <div class="card">${months.map(m=>{const v=m.i>0?m.exp:m.e;return `<div class="mrow3 ${m.i===0?'cur':''}"><div><b>${m.l}</b><span>${m.tag}</span></div>
+    <div class="track"><i class="${m.i>0?'fut':''}" style="width:${(v/mx*100).toFixed(1)}%"></i></div>
+    <div class="mv"><b>${inr(v)}</b><span>${m.i>0?'expected':pct(m.e,m.a)+' return'}</span>${m.i===0&&m.exp?'<span>'+inr(m.exp)+' still due</span>':''}</div></div>`}).join('')}
+    <button class="btn g" id="hist" style="margin-top:6px;background:var(--fill)">View any month</button></div>
+  <div class="vw" role="tablist"><button role="tab" data-v2="loans" aria-selected="${view==='loans'}">Loans</button><button role="tab" data-v2="people" aria-selected="${view==='people'}">Borrowers</button></div>
+  <div class="ctl"><input class="search" id="q" type="search" placeholder="Search by name" value="${esc(q)}" aria-label="Search by name">
+   ${view==='loans'?`<div class="seg" role="group" aria-label="Filter">${['all','pending','received','overdue'].map(t=>`<button data-t="${t}" aria-pressed="${tab===t}">${t[0].toUpperCase()+t.slice(1)} ${counts[t]}</button>`).join('')}</div>`:`<p class="hint" style="margin:0">Trust score from 0 to 100, worked out from each person's repayment history. Tap a person for details.</p>`}</div>
+  ${view==='people'?`<div class="list">${people.length?people.map(b=>{const c=band(b.score);return `<button class="loan pp" data-b="${esc(b.key)}">${ring(b.score,56)}
+    <span class="pi"><b>${esc(b.name)}</b><span style="color:${c.c};font-weight:600">${c.l}</span><small>${b.loans.length} loan${b.loans.length===1?'':'s'} · ${inr(b.given)} given${b.out?' · '+inr(b.out)+' out now':''}</small></span><span class="chev">›</span></button>`}).join(''):`<div class="empty">${loans.length?'No borrower matches this search.':'Borrowers appear here as you add loans.'}</div>`}</div>`:''}
+  <div class="list" ${view==='loans'?'':'hidden'}>${list.length?list.map(l=>{const o=overdue(l),r=recvd(l),x=extra(l);return `<div class="loan">
+    <div class="lt">${chip(l)}<button class="nm" style="text-align:left" data-e="${esc(l.id)}">${esc(l.name)}<small class="${o?'od':''}">${dueToday(l)?'Collect today':o?'Overdue since '+fd(l.returnDate):'Given '+fd(l.date)+' · Return '+fd(l.returnDate)}</small></button>
+    <button class="pill g" data-e="${esc(l.id)}">Edit</button></div>
+    ${l.guarantor?`<p class="gtr">Guarantor: <b>${esc(l.guarantor)}</b>${l.guarantorPhone?' · '+esc(l.guarantorPhone):''}</p>`:''}
+    <div class="kv"><div><span>Amount given</span><b>${inr(l.amount)}</b></div><div><span>Extra</span><b>${inr(x)}</b></div><div><span>Interest earned</span><b class="${r?'e':''}">${r?inr(x):'₹0'}</b></div><div><span>Interest %</span><b>${pct(x,+l.amount)}</b></div></div>
+    <button class="st ${r?'ok':''}" data-s="${esc(l.id)}">${r?'Payment received'+(l.receivedOn?' · '+fd(l.receivedOn):''):'Payment pending'}</button>
+  </div>`}).join(''):`<div class="empty">${loans.length?'No loans match this view.':'No loans yet. Tap + to record your first one.'}</div>`}</div>
+  <p class="note">Interest counts as earned on the day you mark a loan received. Interest % is the extra divided by the amount given.</p>
+  </div>${ro?'':`<button class="fab" id="fab" aria-label="Add loan">${IC.plus}</button>`}`;
+  $('#fab')&&($('#fab').onclick=()=>openForm());$('#up1')&&($('#up1').onclick=openPlan);$('#adm')&&($('#adm').onclick=()=>{page='admin';adm.loaded=false;render();scrollTo(0,0)});
+  $('#out').onclick=()=>{if(FB){stopAll();kickMsg='';fb.U.signOut(fb.auth)}else{stage='start';store.put('profile',{...strip(profile),signedIn:false})}};
+  $('#hist').onclick=()=>openHistory(d.getFullYear(),d.getMonth());
+  $('#plan').onclick=openPlan;$('#thm').onclick=openTheme;$('#bell').onclick=openBell;
+  $('#on')&&($('#on').onclick=askNotify);
+  const qi=$('#q');qi.oninput=e=>{q=e.target.value;const p=qi.selectionStart;render();const n=$('#q');n.focus();n.setSelectionRange(p,p)};
+  document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
+  document.querySelectorAll('[data-v2]').forEach(b=>b.onclick=()=>{view=b.dataset.v2;render()});
+  document.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>openBorrower(b.dataset.b));
+  document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>openForm(loans.find(l=>l.id===b.dataset.e)));
+  document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{if(!canEdit())return openPlan();const l=loans.find(x=>x.id===b.dataset.s);if(!l)return;
+    const r=recvd(l);store.put(l.id,{...strip(l),status:r?'pending':'received',receivedOn:r?'':today()});
+    if(!r)toast(esc(l.name)+' paid. '+inr(extra(l))+' interest added to this month.',null)});
+  notifyDue();
+}
+const strip=o=>{const {id,...r}=o;return r};
+
+const ERR={'auth/email-already-in-use':'An account with this email already exists. Log in instead.','auth/invalid-credential':'Wrong email or password.','auth/wrong-password':'Wrong password. Try again.','auth/user-not-found':'No account found. Create one now.','auth/missing-email':'Enter your email.','auth/weak-password':'Password must be at least 6 characters.','auth/invalid-email':'That email does not look right.','auth/missing-password':'Enter your password.','auth/account-exists-with-different-credential':'This email already signs in another way. Use the method you used before.','auth/invalid-phone-number':'That mobile number does not look right.','auth/too-many-requests':'Too many tries. Wait a few minutes and try again.','auth/invalid-verification-code':'That code does not match. Try again.','auth/code-expired':'That code expired. Tap Resend.','auth/operation-not-allowed':'This sign in method is not switched on in Firebase yet (setup step 3).','auth/billing-not-enabled':'Mobile OTP needs the Firebase Blaze plan (setup step 3). Use Google sign in for now.','auth/popup-closed-by-user':'Sign in was closed. Try again.','auth/unauthorized-domain':'This website is not on the Firebase authorized domains list yet (setup step 3).','auth/network-request-failed':'No internet connection. Try again.'};
+const errMsg=e=>(e&&/api-key/.test(e.code||'')?'The Firebase config in index.html is not right. Copy it again (setup step 5).':null)||ERR[e&&e.code]||('Something went wrong'+(e&&e.code?' ('+e.code+')':'')+'. Try again.');
+let idVal='',pendingSignup=null;
+function saveProfile(n,ph){const {t,m}=theme();const ct=FB?contactOf(authUser):{phone:'',email:''};const phone=ph||ct.phone||(profile&&profile.phone)||(acct&&acct.phone)||'';
+  store.put('profile',{...(profile?strip(profile):{}),kind:'profile',name:n,phone,email:ct.email,signedIn:true,theme:t,mode:m,createdAt:(profile&&profile.createdAt)||Date.now()});
+  if(!acct)ACC.create({name:n,phone,email:ct.email});else if(acct.name!==n)ACC.rename(n)}
+function renderLogin(){
+  const demo=!FB;
+  if(FB&&authUser){if(pendingSignup){const p=pendingSignup;pendingSignup=null;saveProfile(p.name,p.phone);$('#app').innerHTML='<p class="wrap" style="padding:40px 16px">Setting up your ledger…</p>';return}stage='name'}
+  if(!['start','signup','forgot','phone','otp','name'].includes(stage))stage='start';
+  const head={start:'Log in to open your ledger.',signup:'Create your free account. 14 days free trial.',forgot:'Reset your password.',name:'One last step.',phone:'Log in with mobile OTP.',otp:'Log in with mobile OTP.'}[stage];
+  const isMob=stage==='signup'&&!!asMobile(idVal);
+  $('#app').innerHTML=`<div class="login"><div class="hero"><small>Byaj Book</small><h1>${stage==='signup'?'Start tracking every rupee you lend.':'Every rupee you lend, and every rupee it earns.'}</h1><p>${head}</p></div>
+  <form class="lf" id="lf" novalidate>
+   ${stage==='start'?`<button type="button" class="btn g gbtn" id="goG">Continue with Google</button>
+     <div class="or"><span>or</span></div>
+     <div class="grp">
+      <div class="fl"><label for="uid">Mobile or email</label><input id="uid" autocomplete="username" placeholder="10 digit number or email" value="${esc(idVal)}"></div>
+      <div class="fl"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" placeholder="Your password"><button type="button" class="eye" id="eye">Show</button></div>
+     </div>
+     <p class="err" id="err"></p><p class="okm" id="okm"></p>
+     <button class="btn" id="go">Log in</button>
+     <button type="button" class="lnk" id="toF">Forgot password?</button>
+     ${PHONE_OTP_ENABLED?`<button type="button" class="btn g" id="goPh">Log in with mobile OTP</button>`:''}
+     <p class="swap">Don't have an account? <button type="button" class="lnk in" id="toS">Create now</button></p>
+     <p class="hint" style="margin:12px 4px 0">Your ledger is private. Other users can never see it. The Byaj Book admin can view accounts to manage plans and give support.</p>`:''}
+   ${stage==='signup'?`<button type="button" class="btn g gbtn" id="goG">Sign up with Google</button>
+     <div class="or"><span>or</span></div>
+     <div class="grp">
+      <div class="fl"><label for="snm">Your name</label><input id="snm" autocomplete="name" placeholder="Full name"></div>
+      <div class="fl"><label for="uid">Mobile or email</label><input id="uid" autocomplete="username" placeholder="10 digit number or email" value="${esc(idVal)}"></div>
+      <div class="fl" id="rew" ${isMob?'':'hidden'}><label for="rem">Email for reset</label><input id="rem" type="email" autocomplete="email" placeholder="Used only to reset password"></div>
+      <div class="fl"><label for="pw">Set password</label><input id="pw" type="password" autocomplete="new-password" placeholder="At least 6 characters"><button type="button" class="eye" id="eye">Show</button></div>
+      <div class="fl"><label for="pw2">Confirm password</label><input id="pw2" type="password" autocomplete="new-password" placeholder="Type it again"></div>
+     </div>
+     <p class="hint" id="reh" ${isMob?'':'hidden'}>With a mobile number, also add an email. If you forget your password, the reset link goes there.</p>
+     <p class="err" id="err"></p><p class="okm" id="okm"></p>
+     <button class="btn" id="go">Create account</button>
+     <p class="swap">Already have an account? <button type="button" class="lnk in" id="toL">Log in</button></p>`:''}
+   ${stage==='forgot'?`<div class="grp"><div class="fl"><label for="uid">Mobile or email</label><input id="uid" autocomplete="username" placeholder="The one you log in with" value="${esc(idVal)}"></div></div>
+     <p class="err" id="err"></p><p class="okm" id="okm"></p>
+     <button class="btn" id="go">Send reset link</button>
+     <p class="hint" style="margin:10px 4px 0">We email you a link to set a new password. For mobile accounts it goes to the email you added when signing up.</p>
+     <p class="swap"><button type="button" class="lnk in" id="toL">Back to log in</button></p>`:''}
+   ${stage==='phone'?`<div class="grp"><div class="fl"><label for="ph">Mobile</label><span style="color:var(--mut)">+91</span><input id="ph" inputmode="numeric" autocomplete="tel" maxlength="10" placeholder="10 digit number" value="${esc(phone)}"></div></div><button class="btn" ${busy?'disabled':''}>${busy?'Sending…':'Send OTP'}</button><button type="button" class="btn g" id="back">Back</button>`:''}
+   ${stage==='otp'?`${demo?`<div class="demo">Demo mode: your code is <b>${otp}</b>.</div>`:`<p class="hint" style="margin:0 4px 10px">We sent a 6 digit code to +91 ${esc(phone)}.</p>`}
+     <div class="grp"><div class="fl"><label for="ot">OTP</label><input id="ot" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 digits"></div></div>
+     <button class="btn" ${busy?'disabled':''}>${busy?'Checking…':'Verify'}</button><button type="button" class="btn g" id="back">Change number</button>`:''}
+   ${stage==='name'?`<div class="grp"><div class="fl"><label for="nm">Your name</label><input id="nm" autocomplete="name" placeholder="Shown on your ledger" value="${esc((profile&&profile.name)||(authUser&&authUser.displayName)||'')}"></div></div><button class="btn">Open my ledger</button>`:''}
+   ${['start','signup','forgot'].includes(stage)?'':'<p class="err" id="err"></p><p class="okm" id="okm"></p>'}</form></div>`;
+  const err=(t,html)=>{$('#err').innerHTML=html?t:esc(t);$('#okm').textContent=''};
+  const okm=t=>{$('#okm').textContent=t;$('#err').textContent=''};
+  if(kickMsg&&stage==='start')$('#lf').insertAdjacentHTML('afterbegin',`<div class="card lock" style="margin-bottom:12px"><b>You were signed out</b><p>${esc(kickMsg)}</p></div>`);
+  const go=st=>{stage=st;render();const f=$(st==='signup'?'#snm':'#uid');f&&f.focus()};
+  const bindLinks=()=>{$('#toLi')&&($('#toLi').onclick=()=>go('start'))};
+  $('#toS')&&($('#toS').onclick=()=>go('signup'));$('#toL')&&($('#toL').onclick=()=>go('start'));$('#toF')&&($('#toF').onclick=()=>go('forgot'));
+  $('#uid')&&($('#uid').oninput=e=>{idVal=e.target.value;if(stage==='signup'){const m=!!asMobile(idVal);$('#rew').hidden=!m;$('#reh').hidden=!m}});
+  $('#eye')&&($('#eye').onclick=()=>{const s=$('#pw').type==='password';['#pw','#pw2'].forEach(k=>{if($(k))$(k).type=s?'text':'password'});$('#eye').textContent=s?'Hide':'Show'});
+  $('#goPh')&&($('#goPh').onclick=()=>{stage='phone';render();$('#ph').focus()});
+  const resetRv=()=>{try{rv&&rv.clear()}catch(e){}rv=null;$('#rc').innerHTML=''};
+  $('#goG')&&($('#goG').onclick=async()=>{
+    if(demo){stage='name';render();$('#nm').focus();return}
+    const {U,auth}=fb,pr=new U.GoogleAuthProvider();pr.setCustomParameters({prompt:'select_account'});
+    try{kickMsg='';freshLogin=true;await U.signInWithPopup(auth,pr)}catch(e){if(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment'){ls.set('bb_fresh','1');U.signInWithRedirect(auth,pr)}else{freshLogin=false;err(errMsg(e))}}});
+  const btnBusy=(on,txt)=>{const b=$('#go');if(b){b.disabled=on;b.textContent=txt}busy=on};
+  $('#lf').onsubmit=async e=>{e.preventDefault();if(busy)return;
+    if(stage==='start'){
+      const id=$('#uid').value.trim(),pw=$('#pw').value,m=asMobile(id);let em=m?'':asEmail(id);idVal=id;
+      if(!m&&!em)return err('Enter your 10 digit mobile number or your email.');
+      if(!pw)return err('Enter your password.');
+      btnBusy(true,'Logging in…');
+      try{
+        if(m){em=await LOGIN.emailFor(m);if(!em){btnBusy(false,'Log in');return err('No account with this mobile number. <button type="button" class="lnk in" id="toS2">Create one now</button>',true),$('#toS2').onclick=()=>go('signup')}}
+        if(demo){const us=demoUsers(),u=Object.values(us).find(x=>x.email===em);if(!u||u.pw!==pw){btnBusy(false,'Log in');return err('Wrong password. Try again, or tap Forgot password.')}
+          phone=u.mobile||'';kickMsg='';busy=false;stage='name';render();$('#nm').value=u.name;$('#lf').requestSubmit();return}
+        kickMsg='';freshLogin=true;await fb.U.signInWithEmailAndPassword(fb.auth,em,pw);busy=false}
+      catch(x){freshLogin=false;btnBusy(false,'Log in');
+        if(['auth/invalid-credential','auth/wrong-password','auth/user-not-found','auth/invalid-login-credentials'].includes(x.code))err(m?'Wrong password. Try again, or tap Forgot password.':'Wrong email or password. Try again, tap Forgot password, or create an account.');
+        else err(errMsg(x))}}
+    else if(stage==='signup'){
+      const n=$('#snm').value.trim(),id=$('#uid').value.trim(),pw=$('#pw').value,m=asMobile(id);let em=m?asEmail($('#rem').value):asEmail(id);idVal=id;
+      if(!n)return err('Please add your name.');
+      if(!m&&!asEmail(id))return err('Enter a 10 digit mobile number or a valid email.');
+      if(m&&!em)return err('Add an email for password reset. It is only used if you forget your password.');
+      if(pw.length<6)return err('Password must be at least 6 characters.');
+      if(pw!==$('#pw2').value)return err('The two passwords do not match.');
+      btnBusy(true,'Creating account…');
+      const exists=t=>{btnBusy(false,'Create account');err(t+' <button type="button" class="lnk in" id="toL2">Log in instead</button>',true);$('#toL2').onclick=()=>go('start')};
+      try{
+        if(m&&await LOGIN.emailFor(m))return exists('An account with this mobile number already exists.');
+        if(demo){const us=demoUsers();if(Object.values(us).some(x=>x.email===em))return exists('An account with this email already exists.');
+          us[m||em]={email:em,pw,name:n,mobile:m};ls.set('bb_demo_users2',JSON.stringify(us));phone=m;busy=false;stage='name';render();$('#nm').value=n;$('#lf').requestSubmit();return}
+        pendingSignup={name:n,phone:m?'+91'+m:''};kickMsg='';freshLogin=true;
+        const cred=await fb.U.createUserWithEmailAndPassword(fb.auth,em,pw);
+        try{await fb.U.updateProfile(cred.user,{displayName:n})}catch(x){}
+        if(m)await LOGIN.save(m,cred.user.uid,cred.user.email).catch(x=>console.error(x));
+        busy=false}
+      catch(x){pendingSignup=null;freshLogin=false;
+        if(x.code==='auth/email-already-in-use')return exists(m?'This email is already used by another account.':'An account with this email already exists.');
+        btnBusy(false,'Create account');err(errMsg(x))}}
+    else if(stage==='forgot'){
+      const id=$('#uid').value.trim(),m=asMobile(id);let em=m?'':asEmail(id);idVal=id;
+      if(!m&&!em)return err('Enter your 10 digit mobile number or your email.');
+      btnBusy(true,'Sending…');
+      try{if(m){em=await LOGIN.emailFor(m);if(!em){btnBusy(false,'Send reset link');return err('No account with this mobile number.')}}
+        if(demo){btnBusy(false,'Send reset link');return okm('Demo mode: once Firebase is set up, a reset link is emailed to '+maskEmail(em)+'.')}
+        await fb.U.sendPasswordResetEmail(fb.auth,em,{url:location.origin+location.pathname});
+        btnBusy(false,'Send reset link');okm('Reset link sent to '+maskEmail(em)+'. Open it, set a new password, then log in. Check spam if you don\'t see it.')}
+      catch(x){btnBusy(false,'Send reset link');err(errMsg(x))}}
+    else if(stage==='phone'){kickMsg='';const v=$('#ph').value.replace(/\D/g,'');if(!/^[6-9]\d{9}$/.test(v))return err('Enter a valid 10 digit Indian mobile number.');phone=v;
+      if(demo){otp=String(Math.floor(1e5+Math.random()*9e5));stage='otp';render();$('#ot').focus();return}
+      busy=true;render();
+      try{const {U,auth}=fb;if(!rv)rv=new U.RecaptchaVerifier(auth,'rc',{size:'invisible'});
+        confirmRes=await U.signInWithPhoneNumber(auth,'+91'+v,rv);busy=false;stage='otp';render();$('#ot').focus()}
+      catch(x){console.error(x);busy=false;resetRv();render();err(errMsg(x))}}
+    else if(stage==='otp'){const c=$('#ot').value.trim();if(!/^\d{6}$/.test(c))return err('Enter the 6 digit code.');
+      if(demo){if(c!==otp)return err('That code does not match. Try again.');stage='name';render();$('#nm').focus();return}
+      busy=true;render();
+      try{freshLogin=true;await confirmRes.confirm(c);busy=false}catch(x){busy=false;render();$('#ot').value=c;err(errMsg(x))}}
+    else{const n=$('#nm').value.trim();if(!n)return err('Please add your name.');
+      saveProfile(n,FB?'':(phone?'+91'+phone:''));if(!FB)stage='start'}
+  };
+}
+
+function sheet(html){$('#sheet').innerHTML='<div class="grab"></div>'+html;document.body.classList.add('open')}
+function close(){document.body.classList.remove('open');render()}
+
+function openForm(l,pre){
+  if(!canEdit())return openPlan();
+  const e=l||{name:'',phone:'',date:today(),returnDate:'',amount:'',extra:'',status:'pending',receivedOn:'',...(pre||{})};
+  const BB=borrowers();
+  const ex=l?Math.round(extra(l)):'';
+  let st=e.status||'pending';
+  sheet(`<form id="ff" novalidate><div class="nav"><button type="button" id="cx">Cancel</button><h3>${l?'Edit loan':'New loan'}</h3><button class="r">${l?'Save':'Add'}</button></div>
+  <div class="grp"><div class="fl"><label for="fn">Taken by</label><input id="fn" value="${esc(e.name)}" autocomplete="off" placeholder="Full name" list="bl"><datalist id="bl">${BB.map(b=>`<option value="${esc(b.name)}">`).join('')}</datalist></div>
+  <div class="fl"><label for="fp">Phone</label><input id="fp" inputmode="numeric" maxlength="10" placeholder="Optional" value="${esc(e.phone||'')}"></div>
+  <div class="fl"><label for="fg">Guarantor</label><input id="fg" autocomplete="off" placeholder="If any" value="${esc(e.guarantor||'')}"></div>
+  <div class="fl"><label for="fgp">Guarantor phone</label><input id="fgp" inputmode="numeric" maxlength="10" placeholder="Optional" value="${esc(e.guarantorPhone||'')}"></div></div>
+  <div id="bh"></div>
+  <p class="gl">DATES</p><div class="grp"><div class="fl"><label for="fd">Date given</label><input id="fd" type="date" value="${esc(e.date)}"></div>
+  <div class="fl"><label for="fr">Return date</label><input id="fr" type="date" value="${esc(e.returnDate)}"></div></div>
+  <p class="hint">You get a reminder on the return date.</p>
+  <p class="gl">MONEY</p><div class="grp"><div class="fl"><label for="fa">Amount given</label><input id="fa" inputmode="decimal" value="${esc(e.amount)}" placeholder="₹0"></div>
+  <div class="fl"><label for="fx">Extra charged</label><input id="fx" inputmode="decimal" value="${esc(ex)}" placeholder="₹0"></div></div>
+  <div class="calc" id="calc"></div>
+  <p class="gl">STATUS</p><div class="seg" id="sg"><button type="button" data-v="pending" aria-pressed="${st==='pending'}">Payment pending</button><button type="button" data-v="received" aria-pressed="${st==='received'}">Payment received</button></div>
+  <div class="grp" id="frw" style="margin-top:8px"><div class="fl"><label for="fro">Received on</label><input id="fro" type="date" value="${esc(e.receivedOn||today())}"></div></div>
+  <p class="err" id="ferr"></p>
+  ${l?'<button type="button" class="delb" id="dl">Delete loan</button>':''}</form>`);
+  const num=id=>+$(id).value.replace(/[^\d.]/g,'')||0;
+  const vals=()=>({name:$('#fn').value.trim(),phone:$('#fp').value.replace(/\D/g,''),guarantor:$('#fg').value.trim().slice(0,80),guarantorPhone:$('#fgp').value.replace(/\D/g,'').slice(0,10),date:$('#fd').value,returnDate:$('#fr').value,amount:num('#fa'),extra:num('#fx'),mode:'flat',status:st,receivedOn:st==='received'?$('#fro').value:''});
+  let lastK=null;
+  const bhint=()=>{const k=bk($('#fn').value);if(k===lastK)return;lastK=k;const b=BB.find(x=>x.key===k);
+    if(!b){$('#bh').innerHTML='';return}
+    if(!$('#fp').value&&b.phone)$('#fp').value=b.phone;
+    const c=band(b.score);
+    $('#bh').innerHTML=`<div class="bh" style="--c:${c.c}">${ring(b.score,44)}<span><b style="color:${c.c}">${c.l}</b> ${why(b)[0]}.${b.out&&!l?` <span style="color:var(--mut)">Already owes ${inr(b.out)}.</span>`:''}</span></div>`};
+  $('#fn').addEventListener('input',bhint);$('#fn').addEventListener('change',bhint);setTimeout(bhint);
+  const upd=()=>{const v=vals();$('#frw').style.display=st==='received'?'block':'none';
+    $('#calc').innerHTML=`<div><span>Interest %</span><b class="e">${pct(v.extra,v.amount)}</b></div><div><span>Extra</span><b>${inr(v.extra)}</b></div><div><span>Total to collect</span><b>${inr(v.amount+v.extra)}</b></div>`};
+  $('#sg').querySelectorAll('button').forEach(b=>b.onclick=()=>{st=b.dataset.v;$('#sg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));upd()});
+  $('#sheet').querySelectorAll('input').forEach(i=>i.oninput=i.onchange=upd);upd();
+  $('#cx').onclick=close;
+  $('#dl')&&($('#dl').onclick=()=>{lastDel={id:l.id,rest:strip(l)};store.del(l.id);close();toast(esc(l.name)+' deleted.','undo')});
+  $('#ff').onsubmit=ev=>{ev.preventDefault();const v=vals();const er=t=>$('#ferr').textContent=t;
+    if(!v.name)return er('Add the name of who took the loan.');
+    if(!v.amount)return er('Add the amount given.');
+    if(v.returnDate&&v.date&&v.returnDate<v.date)return er('Return date is before the date given.');
+    const id=l?l.id:'l'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    store.put(id,{kind:'loan',...v,updated:Date.now()});close()};
+  setTimeout(()=>{if(!l&&!pre)$('#fn').focus();else if(pre)$('#fa').focus()},60);
+}
+
+function openBorrower(k){
+  const b=borrowers().find(x=>x.key===k);if(!b)return close();
+  const c=band(b.score),hist=b.loans.slice().reverse();
+  sheet(`<div class="nav"><span style="min-width:70px"></span><h3>Borrower</h3><button class="r" id="cx">Done</button></div>
+  <div class="card bp">${ring(b.score,112)}<div><h4>${esc(b.name)}</h4><b style="color:${c.c};font-size:20px">${c.l}</b>${b.phone?`<small>${esc(b.phone)}</small>`:''}</div></div>
+  <p class="gl">WHY THIS SCORE</p><div class="grp">${why(b).map(w=>`<div class="fl" style="min-height:44px"><span>${w}</span></div>`).join('')}</div>
+  <div class="ytot card" style="margin-top:12px"><div><span>Total given</span><b>${inr(b.given)}</b></div><div><span>Interest earned</span><b style="color:var(--at)">${inr(b.earned)}</b></div><div><span>Owes now</span><b>${inr(b.out)}</b></div></div>
+  <div class="ytot card" style="margin-top:8px"><div><span>Loans</span><b>${b.loans.length}</b></div><div><span>On time</span><b>${b.closed?pct(b.onT,b.closed):'None yet'}</b></div><div><span>Overdue now</span><b style="${b.od?'color:var(--red)':''}">${b.od}</b></div></div>
+  <p class="gl">LOAN HISTORY</p><div class="grp">${hist.map(l=>{const r=recvd(l),lt=r&&l.returnDate&&l.receivedOn>l.returnDate,o=overdue(l);
+    const s=r?(lt?`Paid ${gap(l.returnDate,l.receivedOn)} day${gap(l.returnDate,l.receivedOn)===1?'':'s'} late`:'Paid on time'):o?`Overdue ${gap(l.returnDate,today())} days`:'Pending';
+    const col=r?(lt?'#FF9500':'var(--green)'):o?'var(--red)':'var(--mut)';
+    return `<button class="hl hb" data-e="${esc(l.id)}"><span>${inr(l.amount)} given ${fd(l.date)}<small>Return ${fd(l.returnDate)}${r&&l.receivedOn?' · paid '+fd(l.receivedOn):''}${l.guarantor?' · guarantor '+esc(l.guarantor):''}</small></span><b style="color:${col}">${s}<small>${inr(extra(l))} extra</small></b></button>`}).join('')}</div>
+  <button class="btn" id="nl">New loan to ${esc(b.name)}</button>
+  <p class="hint">How it works: every loan paid on time counts 100, a late one loses 3 points per day late, and each loan overdue right now pulls the score down further. Few loans keep the score close to 70 until there is more history. It updates by itself.</p>`);
+  $('#cx').onclick=close;
+  $('#nl').onclick=()=>openForm(null,{name:b.name,phone:b.phone});
+  $('#sheet').querySelectorAll('[data-e]').forEach(x=>x.onclick=()=>openForm(loans.find(l=>l.id===x.dataset.e)));
+}
+
+function openTheme(){
+  const draw=()=>{const {t,m}=theme();const th=THEMES.find(x=>x[0]===t)||THEMES[0];
+    sheet(`<div class="nav"><span style="min-width:70px"></span><h3>Theme</h3><button class="r" id="cx">Done</button></div>
+    <div class="card"><div class="sw">${THEMES.map(x=>`<button data-th="${x[0]}" aria-pressed="${x[0]===t}"><i style="background:linear-gradient(135deg,${x[2]},${x[3]})"></i>${x[1]}</button>`).join('')}</div>
+    <div class="prev" style="background:linear-gradient(135deg,${th[2]},${th[3]})">${th[1]} theme</div></div>
+    <p class="gl">APPEARANCE</p><div class="seg" id="md">${[['light','Light'],['dark','Dark'],['auto','Automatic']].map(x=>`<button data-m="${x[0]}" aria-pressed="${x[0]===m}">${x[1]}</button>`).join('')}</div>
+    <p class="hint">Automatic follows your phone's dark mode setting.</p>`);
+    $('#cx').onclick=close;
+    $('#sheet').querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>set({theme:b.dataset.th}));
+    $('#sheet').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>set({mode:b.dataset.m}));};
+  const set=o=>{if(o.theme)ls.set('bb_t',o.theme);if(o.mode)ls.set('bb_m',o.mode);profile={...profile,...o};applyTheme();store.put('profile',{...strip(profile)});draw()};
+  draw();
+}
+function openBell(){
+  const perm=canNotify()?Notification.permission:'unsupported';
+  const n=loans.filter(l=>!recvd(l)&&l.returnDate&&l.returnDate>=today()).sort((a,b)=>a.returnDate.localeCompare(b.returnDate)).slice(0,8);
+  sheet(`<div class="nav"><span style="min-width:70px"></span><h3>Reminders</h3><button class="r" id="cx">Done</button></div>
+  <div class="card"><b>${perm==='granted'?'Alerts are on':'Alerts are off on this device'}</b><p class="hint" style="margin:6px 0 0">On each return date you'll see: "Today you have to collect money from (name)". It shows at the top of the app${perm==='granted'?' and as a phone alert when the app is open':''}.</p>
+  ${perm==='default'?'<button class="btn" id="on">Turn on alerts</button>':''}</div>
+  <p class="gl">UPCOMING COLLECTIONS</p><div class="grp">${n.length?n.map(l=>`<div class="fl"><label style="width:auto;flex:1">${esc(l.name)}</label><span style="color:var(--mut);white-space:nowrap">${l.returnDate===today()?'Today':fd(l.returnDate)} · ${inr((+l.amount||0)+extra(l))}</span></div>`).join(''):'<div class="fl"><span style="color:var(--mut)">Nothing due ahead.</span></div>'}</div>`);
+  $('#cx').onclick=close;$('#on')&&($('#on').onclick=async()=>{await askNotify();openBell()});
+}
+function openHistory(y,m){
+  const rk=l=>mkey(l.receivedOn||l.returnDate||l.date);
+  const yrs=loans.flatMap(l=>[l.date,l.returnDate,l.receivedOn]).filter(Boolean).map(s=>+s.slice(0,4));
+  const cy=new Date().getFullYear(),minY=Math.min(cy,...yrs),maxY=Math.max(cy+1,...yrs);
+  const k=(yy,mm)=>yy+D+String(mm+1).padStart(2,'0');
+  const recIn=key=>loans.filter(l=>recvd(l)&&rk(l)===key);
+  const expIn=key=>loans.filter(l=>!recvd(l)&&mkey(l.returnDate)===key);
+  const sum=(a,f)=>a.reduce((s,l)=>s+f(l),0);
+  const yr=loans.filter(l=>recvd(l)&&rk(l).startsWith(y+D));
+  const ye=sum(yr,extra),ya=sum(yr,l=>+l.amount||0);
+  const key=k(y,m),rec=recIn(key),exp=expIn(key),me=sum(rec,extra),ma=sum(rec,l=>+l.amount||0),mxp=sum(exp,extra);
+  const cur=mkey(today());
+  sheet(`<div class="nav"><span style="min-width:70px"></span><h3>Earnings by month</h3><button class="r" id="cx">Done</button></div>
+  <div class="yr"><button class="ib" id="py" aria-label="Previous year" ${y<=minY?'disabled':''}>‹</button><b>${y}</b><button class="ib" id="ny" aria-label="Next year" ${y>=maxY?'disabled':''}>›</button></div>
+  <div class="card ytot"><div><span>Earned in ${y}</span><b>${inr(ye)}</b></div><div><span>Return in ${y}</span><b>${pct(ye,ya)}</b></div><div><span>Payments</span><b>${yr.length}</b></div></div>
+  <div class="mgrid">${MON.map((n,i)=>{const kk=k(y,i),e=sum(recIn(kk),extra),fut=kk>cur;return `<button data-mo="${i}" aria-pressed="${i===m}" class="${kk===cur?'now':''}"><span>${n}</span><b>${fut&&!e?'·':inr(e)}</b></button>`}).join('')}</div>
+  <div class="card"><h4 class="mh">${FULL[m]} ${y}</h4>
+   <div class="ytot" style="padding:0;background:none"><div><span>Interest earned</span><b style="color:var(--at)">${inr(me)}</b></div><div><span>Return</span><b>${pct(me,ma)}</b></div><div><span>Amount given</span><b>${inr(ma)}</b></div></div>
+   ${rec.length?`<p class="gl" style="margin:14px 0 4px">RECEIVED THIS MONTH</p>`+rec.map(l=>`<div class="hl"><span>${esc(l.name)}<small>${fd(l.receivedOn||l.returnDate)}</small></span><b>${inr(extra(l))}<small>${pct(extra(l),+l.amount)} on ${inr(l.amount)}</small></b></div>`).join(''):`<p class="hint" style="margin:12px 0 0">No payments received in ${FULL[m]} ${y}.</p>`}
+   ${exp.length?`<p class="gl" style="margin:14px 0 4px">STILL DUE THIS MONTH · ${inr(mxp)} EXPECTED</p>`+exp.map(l=>`<div class="hl"><span>${esc(l.name)}<small>Due ${fd(l.returnDate)}</small></span><b>${inr(extra(l))}<small>${pct(extra(l),+l.amount)} on ${inr(l.amount)}</small></b></div>`).join(''):''}
+  </div>`);
+  $('#cx').onclick=close;
+  $('#py')&&($('#py').onclick=()=>openHistory(y-1,m));$('#ny')&&($('#ny').onclick=()=>openHistory(y+1,m));
+  $('#sheet').querySelectorAll('[data-mo]').forEach(b=>b.onclick=()=>openHistory(y,+b.dataset.mo));
+}
+
+/* ================= ADMIN PANEL ================= */
+function renderAdmin(){
+  const bar=`<div class="bar"><div class="wrap"><button class="trial" id="back">‹ My ledger</button><span class="sp"></span><button class="ib" id="rf" aria-label="Refresh">${IC.refresh}</button></div></div>`;
+  const bind=()=>{$('#back').onclick=()=>{page='app';render();scrollTo(0,0)};$('#rf').onclick=()=>{adm.loaded=false;render()}};
+  if(!adm.loaded){
+    $('#app').innerHTML=bar+`<div class="wrap"><h1>Admin</h1><p class="sub">${adm.err?'':'Loading every account…'}</p>${adm.err?`<div class="card lock"><b>Could not load accounts.</b><p>${esc(adm.err)}</p></div>`:''}</div>`;bind();
+    if(!adm.err)ADM.load().then(()=>{if(page==='admin')render()}).catch(e=>{console.error(e);adm.err=e.code==='permission-denied'?'Firebase refused. Check that the new firestore.rules are published in Firebase.':'Check your internet and tap refresh.';render()});
+    return}
+  const U=adm.users.map(u=>{const L=adm.items.filter(i=>i.uid===u.uid);return {...u,P:plan(u),L,out:L.filter(l=>!recvd(l)).reduce((s,l)=>s+(+l.amount||0),0),earned:L.filter(recvd).reduce((s,l)=>s+extra(l),0)}}).sort((a,b)=>tms(b.createdAt)-tms(a.createdAt));
+  const by=k=>U.filter(u=>u.P.kind===k).length;
+  const nm=uid=>{const u=U.find(x=>x.uid===uid);return u?(u.name||'No name'):'Unknown'};
+  const qq=adm.q.toLowerCase();
+  const users=U.filter(u=>!qq||[u.name,u.phone,u.email].join(' ').toLowerCase().includes(qq));
+  const all=adm.items.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).filter(l=>!qq||(nm(l.uid)+' '+l.name).toLowerCase().includes(qq));
+  const totOut=U.reduce((s,u)=>s+u.out,0),totE=U.reduce((s,u)=>s+u.earned,0);
+  $('#app').innerHTML=bar+`<div class="wrap">
+  <h1>Admin</h1><p class="sub">${FB?'Everyone using Byaj Book':'Demo preview with sample users. Real accounts appear once Firebase is set up.'}</p>
+  <div class="tiles a4"><div class="tile"><span>Users</span><b>${U.length}</b></div><div class="tile"><span>On trial</span><b>${by('trial')}</b></div><div class="tile"><span>Pro</span><b style="color:var(--at)">${by('pro')}</b></div><div class="tile"><span>Ended or paused</span><b class="${by('expired')+by('blocked')?'r':''}">${by('expired')+by('blocked')}</b></div></div>
+  <div class="tiles"><div class="tile"><span>Money lent out now, all users</span><b>${inr(totOut)}</b></div><div class="tile"><span>Interest earned, all users</span><b>${inr(totE)}</b></div></div>
+  <div class="vw" role="tablist"><button role="tab" data-at="users" aria-selected="${adm.tab==='users'}">Users</button><button role="tab" data-at="pays" aria-selected="${adm.tab==='pays'}">Payments${admPend?` <i class="cnt">${admPend}</i>`:''}</button><button role="tab" data-at="loans" aria-selected="${adm.tab==='loans'}">All loans</button></div>
+  <input class="search" id="aq" type="search" placeholder="${adm.tab==='users'?'Search name, phone or email':adm.tab==='pays'?'Search name or UPI ref.':'Search lender or borrower'}" value="${esc(adm.q)}">
+  ${adm.tab==='pays'?payList(adm.pays.filter(x=>!qq||(nm(x.uid)+' '+(x.utr||'')).toLowerCase().includes(qq)),nm):adm.tab==='users'?`<div class="list">${users.length?users.map(u=>`<button class="loan au" data-u="${esc(u.uid)}">
+     <span class="pi"><b>${esc(u.name||'No name')}</b><small>${esc(u.phone||u.email||'No contact')} · joined ${fdm(tms(u.createdAt))}</small><small>${u.L.length} loan${u.L.length===1?'':'s'} · ${inr(u.out)} out now · ${inr(u.earned)} earned</small></span>
+     <span class="pch ${u.P.kind}">${esc(u.P.label)}</span></button>`).join(''):'<div class="empty">No users match.</div>'}</div>`
+  :`<div class="card al">${all.length?all.map(l=>`<div class="hl"><span><b>${esc(nm(l.uid))}</b> lent to <b>${esc(l.name)}</b><small>Given ${fd(l.date)} · return ${fd(l.returnDate)}${l.guarantor?' · guarantor '+esc(l.guarantor)+(l.guarantorPhone?' ('+esc(l.guarantorPhone)+')':''):''}</small></span><b>${inr(l.amount)}<small>${inr(extra(l))} extra · <span style="color:${recvd(l)?'var(--green)':overdue(l)?'var(--red)':'var(--mut)'}">${recvd(l)?'Received':overdue(l)?'Overdue':'Pending'}</span></small></b></div>`).join(''):'<p class="hint" style="margin:0">No loans match.</p>'}</div>`}
+  <p class="note">Only you see this page. Plan changes apply to the user's phone within seconds.</p></div>`;
+  bind();
+  document.querySelectorAll('[data-at]').forEach(b=>b.onclick=()=>{adm.tab=b.dataset.at;adm.q='';render()});
+  const qi=$('#aq');qi.oninput=e=>{adm.q=e.target.value;const p=qi.selectionStart;render();const n=$('#aq');n.focus();n.setSelectionRange(p,p)};
+  document.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>openAdminUser(b.dataset.u));
+  bindPays();
+}
+function payList(list,nm){
+  list=list.slice().sort((a,b)=>(a.status==='pending'?0:1)-(b.status==='pending'?0:1)||tms(b.createdAt)-tms(a.createdAt));
+  if(!list.length)return '<div class="empty">No payment screenshots yet.</div>';
+  return `<div class="list">${list.map(x=>{const u=adm.users.find(v=>v.uid===x.uid)||{};const P=plan(u);return `<div class="loan pay">
+    <button class="thumb" data-img="${esc(x.uid)}|${esc(x.id)}" aria-label="View screenshot"><img src="${x.img&&x.img.startsWith('data:image/')?x.img:''}" alt=""></button>
+    <div class="pinfo"><b>${esc(nm(x.uid))}</b><small>${inr(x.amount)} · sent ${fdm(tms(x.createdAt))}${x.utr?' · ref '+esc(x.utr):''}</small><small>Now: <span class="pch ${P.kind}">${esc(P.label)}</span></small>
+     ${x.status==='pending'?`<div class="acts2"><button class="pill a" data-ok="${esc(x.uid)}|${esc(x.id)}">Approve, +${PRO_DAYS} days Pro</button><button class="pill g" data-no="${esc(x.uid)}|${esc(x.id)}">Reject</button></div>`
+     :`<span class="pch ${x.status==='approved'?'pro':'expired'}" style="margin-top:6px">${x.status==='approved'?'Approved':'Rejected'}</span>`}</div></div>`}).join('')}</div>`;
+}
+function bindPays(){
+  const get=v=>{const [uid,id]=v.split('|');return adm.pays.find(x=>x.uid===uid&&x.id===id)};
+  document.querySelectorAll('[data-img]').forEach(b=>b.onclick=()=>{const x=get(b.dataset.img);if(!x)return;const back=document.body.classList.contains('open')?x.uid:null;
+    sheet(`<div class="nav"><button type="button" id="bk">‹ Back</button><h3>Screenshot</h3><span style="min-width:70px"></span></div><img class="full" src="${x.img&&x.img.startsWith('data:image/')?x.img:''}" alt="Payment screenshot">`);
+    $('#bk').onclick=()=>back?openAdminUser(back):close()});
+  document.querySelectorAll('[data-ok]').forEach(b=>b.onclick=async()=>{const x=get(b.dataset.ok);if(!x)return;b.disabled=true;
+    const u=adm.users.find(v=>v.uid===x.uid)||{},base=Math.max(u.plan==='pro'?tms(u.proUntil):0,Date.now());
+    try{await ADM.setPlan(x.uid,{plan:'pro',proUntil:new Date(new Date(base+PRO_DAYS*864e5).setHours(23,59,59,999)).getTime()});await PAY.review(x.uid,x.id,'approved');
+      toast(esc(u.name||'User')+' is now on Pro.',null)}catch(e){console.error(e);toast('Could not approve. Check your admin setup.',null)}
+    document.body.classList.contains('open')?openAdminUser(x.uid):render()});
+  document.querySelectorAll('[data-no]').forEach(b=>b.onclick=async()=>{const x=get(b.dataset.no);if(!x)return;b.disabled=true;
+    try{await PAY.review(x.uid,x.id,'rejected');toast('Payment marked as rejected.',null)}catch(e){console.error(e);toast('Could not update.',null)}
+    document.body.classList.contains('open')?openAdminUser(x.uid):render()});
+}
+function openAdminUser(uid){
+  const u0=adm.users.find(x=>x.uid===uid);if(!u0)return;
+  const u={...u0},P=plan(u),L=adm.items.filter(i=>i.uid===uid).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  let kind=u.plan==='blocked'?'blocked':u.plan==='pro'?'pro':'trial';
+  const eod=new Date(new Date().setHours(23,59,59,999)).getTime();
+  const endFor=k=>k==='pro'?Math.max(tms(u.proUntil),eod):tms(u.trialEnds)||eod;
+  const out=L.filter(l=>!recvd(l)).reduce((s,l)=>s+(+l.amount||0),0),earned=L.filter(recvd).reduce((s,l)=>s+extra(l),0);
+  sheet(`<div class="nav"><button type="button" id="cx">Close</button><h3>User</h3><button class="r" id="sv">Save</button></div>
+  <div class="card"><h4 class="mh" style="margin:0">${esc(u.name||'No name')}</h4><p class="hint" style="margin:4px 0 0">${esc([u.phone,u.email].filter(Boolean).join(' · ')||'No contact')} · joined ${fdm(tms(u.createdAt))}</p>
+   <p style="margin:12px 0 0">Now: <span class="pch ${P.kind}">${esc(P.label)}</span></p>
+   ${u.session&&u.session.device?`<p class="hint" style="margin:8px 0 0">Signed in on ${esc(u.session.device)}${tms(u.session.at)?' since '+fdm(tms(u.session.at)):''}</p>`:''}</div>
+  <p class="gl">CHANGE PLAN</p>
+  <div class="seg" id="pk"><button type="button" data-k="trial">Trial</button><button type="button" data-k="pro">Pro</button><button type="button" data-k="blocked">Paused</button></div>
+  <div class="grp" id="dw" style="margin-top:8px"><div class="fl"><label for="pe" id="pel"></label><input id="pe" type="date"></div></div>
+  <div class="qk" id="qk"><button type="button" data-d="7">+7 days</button><button type="button" data-d="30">+1 month</button><button type="button" data-d="365">+1 year</button><button type="button" data-d="0">End now</button></div>
+  <p class="hint" id="ph2"></p><p class="err" id="aerr"></p>
+  ${adm.pays.some(x=>x.uid===uid)?`<p class="gl">PAYMENTS</p>${payList(adm.pays.filter(x=>x.uid===uid),()=>u.name||'This user')}`:''}
+  <p class="gl">THEIR LEDGER</p>
+  <div class="ytot card"><div><span>Loans</span><b>${L.length}</b></div><div><span>Out now</span><b>${inr(out)}</b></div><div><span>Interest earned</span><b style="color:var(--at)">${inr(earned)}</b></div></div>
+  <div class="grp" style="margin-top:8px">${L.length?L.map(l=>`<div class="hl" style="padding:10px 14px"><span>Lent to <b>${esc(l.name)}</b><small>Given ${fd(l.date)} · return ${fd(l.returnDate)}${l.guarantor?' · guarantor '+esc(l.guarantor)+(l.guarantorPhone?' ('+esc(l.guarantorPhone)+')':''):''}</small></span><b>${inr(l.amount)}<small>${inr(extra(l))} extra · <span style="color:${recvd(l)?'var(--green)':overdue(l)?'var(--red)':'var(--mut)'}">${recvd(l)?'Received':overdue(l)?'Overdue':'Pending'}</span></small></b></div>`).join(''):'<div class="fl"><span style="color:var(--mut)">No loans yet.</span></div>'}</div>`);
+  let end=endFor(kind);
+  const draw=()=>{$('#pk').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===kind));
+    const show=kind!=='blocked';$('#dw').style.display=$('#qk').style.display=show?'':'none';
+    $('#pel').textContent=kind==='pro'?'Pro until':'Trial ends on';$('#pe').value=iso(new Date(end));
+    $('#ph2').textContent=kind==='blocked'?'Paused: they can see their loans but cannot add or change anything.':`They can use everything until the end of ${fdm(end)}. After that the app becomes view only.`};
+  $('#pk').querySelectorAll('button').forEach(b=>b.onclick=()=>{kind=b.dataset.k;end=endFor(kind);draw()});
+  $('#pe').onchange=e=>{const d=pd(e.target.value);if(d)end=d.getTime()+864e5-1;draw()};
+  $('#qk').querySelectorAll('button').forEach(b=>b.onclick=()=>{const n=+b.dataset.d;end=n?Math.max(end,Date.now())+n*864e5:new Date(new Date().setHours(0,0,0,0)).getTime()-1;draw()});
+  draw();bindPays();
+  $('#cx').onclick=close;
+  $('#sv').onclick=async()=>{const o={plan:kind};if(kind==='pro')o.proUntil=end;if(kind==='trial')o.trialEnds=end;
+    $('#sv').disabled=true;try{await ADM.setPlan(uid,o);close();toast(esc(u.name||'User')+' is now '+esc(plan({...u,...o}).label)+'.',null)}catch(e){console.error(e);$('#sv').disabled=false;$('#aerr').textContent=e.code==='permission-denied'?'Firebase refused. Publish the latest firestore.rules.':'Could not save. Try again.'}};
+}
+function openPlan(){
+  const P=plan(acct),c=P.kind==='trial'?`You are on the free trial. It ends on ${fdm(P.end)} (${P.days} day${P.days===1?'':'s'} left). After that your loans stay visible, but you can't add or change anything.`
+    :P.kind==='pro'?`You are on Pro until ${fdm(P.end)}. Paying again adds ${PRO_DAYS} more days.`
+    :P.kind==='blocked'?'Your account is paused. Contact the Byaj Book admin.'
+    :`Your ${acct&&acct.plan==='pro'?'Pro plan':'free trial'} ended on ${fdm(P.end)}. Your loans are safe and visible. Upgrade to add or change anything.`;
+  const lp=pays.slice().sort((a,b)=>tms(b.createdAt)-tms(a.createdAt))[0];
+  sheet(`<div class="nav"><span style="min-width:70px"></span><h3>Your plan</h3><button class="r" id="cx">Done</button></div>
+  <div class="card"><span class="pch ${P.kind}">${esc(P.label)}</span><p style="margin:10px 0 0">${c}</p></div>
+  ${lp&&lp.status==='pending'?`<div class="card pend" style="margin-top:10px"><b>Payment under review</b><p>Sent ${fdm(tms(lp.createdAt))}. Pro starts once the admin approves it.</p></div>`:''}
+  <div class="hero" style="margin-top:12px"><small>Byaj Book Pro</small><div class="big" style="font-size:40px">${esc(PRO_PRICE)}</div><p style="margin:0;position:relative;z-index:1">Unlimited loans, borrower trust scores, monthly interest reports and collection reminders.</p></div>
+  <button class="btn" id="pay">Pay now</button>
+  ${UPGRADE_LINK?`<a class="btn g" style="display:grid;place-items:center;text-decoration:none" href="${esc(UPGRADE_LINK)}" target="_blank" rel="noopener">Other ways to pay</a>`:''}
+  <p class="hint">Pay ${inr(PRO_AMOUNT)} by UPI, then upload the payment screenshot. The admin checks it and switches you to Pro for ${PRO_DAYS} days.</p>
+  ${FB&&authUser?`<div class="upi" style="margin-top:14px;background:var(--card)"><span>Account ID</span><b style="font-size:13px;font-weight:600">${esc(authUser.uid)}</b><button type="button" class="pill g" id="cpu">Copy</button></div><p class="hint">Logged in as ${esc(authUser.email||authUser.phoneNumber||'')}</p>`:''}`);
+  $('#cx').onclick=close;$('#pay').onclick=openPay;
+  $('#cpu')&&($('#cpu').onclick=async()=>{try{await navigator.clipboard.writeText(authUser.uid);$('#cpu').textContent='Copied'}catch(e){$('#cpu').textContent='Select it'}});
+}
+function openPay(){
+  const link=`upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent(UPI_NAME)}&am=${PRO_AMOUNT}&cu=INR&tn=${encodeURIComponent('Byaj Book Pro')}`;
+  let img='';
+  sheet(`<div class="nav"><button type="button" id="bk">‹ Plan</button><h3>Pay ${inr(PRO_AMOUNT)}</h3><span style="min-width:70px"></span></div>
+  <p class="gl">STEP 1 · PAY BY UPI</p>
+  <div class="card payc"><img src="pay-qr.png" alt="UPI QR code for ${esc(UPI_ID)}" class="qr">
+   <div class="upi"><span>UPI ID</span><b>${esc(UPI_ID)}</b><button type="button" class="pill g" id="cp">Copy</button></div>
+   <p class="paynote">Pay ${inr(PRO_AMOUNT)} using your UPI app to upgrade to Pro.</p></div>
+  <p class="gl">STEP 2 · UPLOAD THE SCREENSHOT</p>
+  <div class="card"><label class="up" for="sf"><span id="upt">Tap to choose the payment screenshot</span><img id="pv" alt="" hidden></label><input id="sf" type="file" accept="image/*" hidden>
+   <div class="grp" style="margin-top:10px;background:var(--bg)"><div class="fl"><label for="utr">UPI ref. no.</label><input id="utr" inputmode="numeric" maxlength="30" placeholder="Optional, 12 digits"></div></div>
+   <p class="err" id="perr"></p>
+   <button class="btn" id="snd" disabled>Send for approval</button></div>
+  <p class="hint">Only you and the admin can see this screenshot.</p>`);
+  $('#bk').onclick=openPlan;
+  $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(UPI_ID);$('#cp').textContent='Copied'}catch(e){$('#cp').textContent='Select and copy'}};
+  $('#sf').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('#perr').textContent='';$('#upt').textContent='Preparing…';
+    try{img=await shrink(f);$('#pv').src=img;$('#pv').hidden=false;$('#upt').textContent='Tap to change';$('#snd').disabled=false}
+    catch(x){img='';$('#upt').textContent='Tap to choose the payment screenshot';$('#perr').textContent='Could not read that image. Try another screenshot.'}};
+  $('#snd').onclick=async()=>{if(!img)return;$('#snd').disabled=true;$('#snd').textContent='Sending…';
+    try{await PAY.submit({amount:PRO_AMOUNT,utr:$('#utr').value.replace(/[^\w]/g,'').slice(0,30),img,name:(profile&&profile.name)||''});close();toast('Screenshot sent. You will get Pro as soon as the admin approves it.',null)}
+    catch(x){console.error(x);$('#snd').disabled=false;$('#snd').textContent='Send for approval';$('#perr').textContent='Could not send. Check your internet and try again.'}};
+}
+$('#veil').onclick=close;document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('open'))close()});
+let tt;function toast(m,undo){$('#tmsg').innerHTML=m;$('#tbtn').textContent=undo?'Undo':'OK';$('#tbtn').dataset.u=undo?'1':'';$('#toast').style.display='flex';clearTimeout(tt);tt=setTimeout(()=>$('#toast').style.display='none',6000)}
+$('#tbtn').onclick=()=>{if($('#tbtn').dataset.u&&lastDel){store.put(lastDel.id,lastDel.rest);lastDel=null}$('#toast').style.display='none'};
+
+let day=today();
+setInterval(()=>{const lbl=profile&&acctLoaded?plan(acct).label:lastLabel;if((today()!==day||lbl!==lastLabel)&&!document.body.classList.contains('open')&&page==='app'){day=today();render()}notifyDue()},30000);
+
+let docsLoaded=false;
+const onDocs=docs=>{loaded=true;docsLoaded=true;if(!docs){render();return}
+  profile=docs.find(d=>d.id==='profile')||null;
+  if(profile){profile.theme&&ls.set('bb_t',profile.theme);profile.mode&&ls.set('bb_m',profile.mode)}
+  loans=docs.filter(d=>d.kind==='loan');
+  if(acctLoaded&&!acct&&profile&&profile.name&&profile.signedIn)ACC.create({name:profile.name,phone:profile.phone||'',email:profile.email||''});
+  if(!document.body.classList.contains('open')||!profile||!profile.signedIn)render();};
+if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+let stopAll=()=>{};
+if(FB){
+  let unsub=null,unsubA=null,unsubP=null;
+  stopAll=()=>{[unsub,unsubA,unsubP].forEach(f=>{try{f&&f()}catch(e){}});unsub=unsubA=unsubP=null};
+  fb.U.onAuthStateChanged(fb.auth,u=>{
+    stopAll();authUser=u;docsLoaded=false;profile=null;loans=[];pays=[];admPend=0;acct=null;acctLoaded=false;page='app';adm.loaded=false;document.body.classList.remove('open');
+    if(!u){store=null;stage='start';busy=false;loaded=true;render();return}
+    $('#app').innerHTML='<p class="wrap" style="padding:40px 16px">Opening your ledger…</p>';
+    /* one device per account: a fresh sign in claims the session; any other device sees a different id and signs itself out */
+    const k='bb_sid_'+u.uid;mySid=ls.get(k)||'';
+    if(freshLogin||ls.get('bb_fresh')||!mySid){mySid=newSid();ls.set(k,mySid);freshLogin=false;ls.set('bb_fresh','');claimDone=false;const tok=++claimSeq;ACC.claim(u.uid).finally(()=>{if(tok===claimSeq)claimDone=true})}else{claimSeq++;claimDone=true}
+    store=fbStore(u.uid);unsub=store.listen(onDocs);
+    unsubP=PAY.listen(u.uid,p=>{pays=p;if(!document.body.classList.contains('open'))render()});
+    if(isAdmin()){const {S,db}=fb;S.getDocs(S.collectionGroup(db,'payments')).then(s=>{admPend=s.docs.filter(d=>d.data().status==='pending').length;if(admPend&&page==='app'&&!document.body.classList.contains('open'))render()}).catch(()=>{})}
+    unsubA=ACC.listen(u.uid,a=>{
+      if(a&&a.session&&a.session.id&&claimDone&&a.session.id!==mySid){
+        /* double check with the server before signing this device out */
+        const {S,db}=fb,me=u.uid,sid=mySid;
+        S.getDocFromServer(S.doc(db,'users',me)).then(d=>{const s=d.exists()&&d.data().session;
+          if(authUser&&authUser.uid===me&&mySid===sid&&s&&s.id&&s.id!==mySid){
+            kickMsg=`Your account was opened on another device${s.device?' ('+s.device+')':''}. Your loans and data are safe. Log in again to use it here.`;
+            ls.set(k,'');stopAll();fb.U.signOut(fb.auth)}}).catch(()=>{});
+        return}
+      acct=a;acctLoaded=true;
+      if(!a&&profile&&profile.name){const ct=contactOf(u);ACC.create({name:profile.name,phone:profile.phone||ct.phone,email:ct.email})}
+      if(!document.body.classList.contains('open'))render()});
+  });
+}else{
+  store=localStore();PAY.listen('me',p=>{pays=p;admPend=p.filter(x=>x.status==='pending').length+SAMPLE.pays().filter(x=>x.status==='pending').length});ACC.listen('me',a=>{acct=a;acctLoaded=true;if(!a&&profile&&profile.name&&profile.signedIn)ACC.create({name:profile.name,phone:profile.phone});if(!document.body.classList.contains('open'))render()});store.listen(onDocs);
+}
+}
+</script>
+</body>
+</html>
