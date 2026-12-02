@@ -1,5 +1,5 @@
 // Byaj Book service worker: lets the app install on phones, open offline, and show reminder alerts.
-const CACHE = 'byaj-v1';
+const CACHE = 'byaj-v2';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {}));

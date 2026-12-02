@@ -12,7 +12,7 @@ rules_version = '2';
 // 7. logins/{mobile} lets people log in with their mobile number. It only stores which email the number belongs to.
 //
 // SETUP: sign up in the app first, copy your User UID from Firebase console > Authentication > Users,
-// and paste it in isAdmin() below, replacing PASTE_YOUR_ADMIN_UID. Same value as ADMIN_UIDS in index.html.
+// and paste it in isAdmin() below. Same value as ADMIN_UIDS in index.html. (Done: Shubham's account.)
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -22,7 +22,7 @@ service cloud.firestore {
     //      or 7326813521 signed in with a verified OTP (once mobile OTP is switched on).
     function isAdmin() {
       return signedIn() && (
-        request.auth.uid in ['PASTE_YOUR_ADMIN_UID']
+        request.auth.uid in ['k5a6pGXlJuU09Bw4hFml7tXYyB42']
         || (request.auth.token.firebase.sign_in_provider == 'phone'
           && request.auth.token.get('phone_number', '') == '+917326813521')
       );
